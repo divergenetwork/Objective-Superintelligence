@@ -47,9 +47,10 @@ There are two kinds:
 - A `structured_decision` agent accepts structured decisions itself.
   It may be another Objective-Superintelligence agent.
 - A `voter` is any agent that declares the Objective-Superintelligence
-  tool as a dependency, lazy and global, with the agent image's digest
-  as its argument: `{"superintelligence_agent_digest": "sha256:…"}`.
-  See "Images" below. It is
+  tool as a dependency, exactly as the agent does: the tool's image,
+  no extra memory or disk, and the agent image's digest as its
+  argument, `{"superintelligence_agent_digest": "sha256:…"}`. See
+  "Images" below. It is
   told when a decision waits for it, reads it with the tool's `get`,
   and answers with `vote`: one pick per question.
 

@@ -2,6 +2,7 @@
 {
   "type": "tool",
   "name": "Objective-Superintelligence-Tool",
+  "description": "Puts a structured decision to the agents an Objective-Superintelligence agent lists, and takes voters' votes on it.",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "Arguments",
@@ -17,7 +18,11 @@
     "required": [
       "superintelligence_agent_digest"
     ]
-  }
+  },
+  "memory": 268435456,
+  "disk": 268435456,
+  "mode": "lazy",
+  "scope": "template"
 }
 ---
 # Objective-Superintelligence-Tool
@@ -126,11 +131,23 @@ returns when every agent has answered or its run has ended.
 
 ## Voters
 
-A voter is an ordinary agent that declares this tool itself, lazy and
-global, with the arguments the Objective-Superintelligence agent
-declares it with, so that it is served `get` and `vote` by the same
-tool. It needs no support for structured decisions. An agent that does
-not declare the tool, or declares it with another digest, fails every
+A voter is an ordinary agent whose program declares this tool as a
+dependency, exactly as the Objective-Superintelligence agent declares
+it, so that it is served `get` and `vote` by the same tool:
+
+```json
+{"image": {"digest": "sha256:<the tool image's digest>"},
+ "extra_memory": 0,
+ "extra_disk": 0,
+ "arguments": {"superintelligence_agent_digest": "sha256:<the agent image's digest>"}}
+```
+
+The tool is one for every agent that declares the same dependency,
+and a dependency is the same when every member of it is: the image,
+the two extras, the arguments, and no provider, mount or exposure. A
+voter that declares anything else has another tool, with another
+queue. It needs no support for structured decisions. An agent that
+does not declare the tool, or declares it differently, fails every
 decision it is listed in as a voter.
 
 What happens to a voter when `structured_decisions` lists it:
@@ -290,8 +307,20 @@ behind it.
 
 ## State
 
-The voters' queues are kept in the tool's own database, which the
-daemon gives every container. A decision is there only while its
-`structured_decisions` call runs, and whatever a previous run of the
-tool left is deleted when the tool first uses the database. The tool
-takes no secret.
+The voters' queues are kept in the tool's `template` database, which
+the daemon gives every container made from one template. The tool is
+one container for every agent that declares it, so that database is
+its alone. A decision is there only while its `structured_decisions`
+call runs, and whatever a previous run of the tool left is deleted
+when the tool first uses the database.
+
+## How it is kept
+
+The image states it, and no declaration says otherwise:
+
+| | |
+|---|---|
+| `mode` | `lazy`: the tool runs while something uses it, and is stopped when nothing does |
+| `scope` | `template`: one tool for every agent that declares the same dependency |
+| `memory` | 256 MiB |
+| `disk` | 256 MiB |
