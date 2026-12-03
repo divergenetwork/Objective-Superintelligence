@@ -1,0 +1,232 @@
+---
+{
+  "type": "agent",
+  "name": "Objective-Superintelligence-Agent",
+  "description": "Answers a structured decision with the weighted average of other agents' answers.",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Arguments",
+    "description": "The arguments the agent is made with: the agents every decision is\nput to, each with the weight its answer is averaged by.",
+    "type": "object",
+    "properties": {
+      "agents": {
+        "description": "The agents asked. At least one.",
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/Agent"
+        },
+        "minItems": 1
+      }
+    },
+    "additionalProperties": false,
+    "required": [
+      "agents"
+    ],
+    "$defs": {
+      "Agent": {
+        "description": "One agent asked, of one of two kinds. Internally tagged by `type`,\nsnake case: `\"structured_decision\"` or `\"voter\"`. Each kind takes\nits own members and no other.\n\nEither kind is named by the template it was made from and its\nindex among the agents made from that template, which together\nname it once and for all on the daemon that holds it, and carries\nthe weight its answer is averaged by.",
+        "oneOf": [
+          {
+            "description": "An agent that takes structured decisions: the decision is sent\nto it as a message, and its answer is read from its log. It may\nbe on another daemon.",
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "structured_decision"
+              },
+              "template": {
+                "description": "The agent's template, by id.",
+                "type": "string"
+              },
+              "index": {
+                "description": "The agent's index among the agents made from that template.",
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              "relay": {
+                "description": "The daemon the agent is on, where it is not this one: the\nroute to it, as a request's `relay` is. The first ID is\nthis daemon's record of a remote daemon, and each ID after\nit is the record the daemon before it keeps of the next;\nthe agent is on the daemon the route ends at, and\n`template` and `index` are that daemon's. Left out for an\nagent on this daemon; never empty.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/DaemonId"
+                },
+                "minItems": 1
+              },
+              "weight": {
+                "description": "How much this agent's answer counts beside the others': a\nnumber greater than zero. Only the proportions matter:\nweights of 1 and 3 average as weights of 0.25 and 0.75 do.",
+                "type": "number",
+                "format": "double",
+                "exclusiveMinimum": 0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "template",
+              "index",
+              "weight"
+            ]
+          },
+          {
+            "description": "An agent that votes: it declares Objective-Superintelligence-Tool\nitself, is told that a decision waits in its queue there, reads\nit with `get` and answers it with `vote`. It is on this daemon,\nalways: the tool it votes through is this daemon's, so a voter\nhas no `relay`.",
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "voter"
+              },
+              "template": {
+                "description": "The agent's template, by id.",
+                "type": "string"
+              },
+              "index": {
+                "description": "The agent's index among the agents made from that template.",
+                "type": "integer",
+                "format": "uint64",
+                "minimum": 0
+              },
+              "weight": {
+                "description": "How much this agent's answer counts beside the others': a\nnumber greater than zero. Only the proportions matter:\nweights of 1 and 3 average as weights of 0.25 and 0.75 do.",
+                "type": "number",
+                "format": "double",
+                "exclusiveMinimum": 0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "template",
+              "index",
+              "weight"
+            ]
+          }
+        ]
+      },
+      "DaemonId": {
+        "type": "string",
+        "pattern": "^[0-9A-Za-z]{1,11}$",
+        "description": "A remote daemon's record, by the hash of what it reaches and as whom: base62, the shortest form."
+      }
+    }
+  },
+  "memory": 268435456,
+  "disk": 268435456,
+  "chat": false,
+  "structured_decisions": {
+    "prompt_modalities": {
+      "image": true,
+      "audio": true,
+      "file": true
+    },
+    "instruction_modalities": {
+      "image": true,
+      "audio": true,
+      "file": true
+    },
+    "choice_modalities": {
+      "image": true,
+      "audio": true,
+      "file": true
+    }
+  }
+}
+---
+# Objective-Superintelligence: the agent
+
+Answers a structured decision with the weighted average of other
+agents' answers. It takes structured decisions only: it has no chat.
+
+## Arguments
+
+```json
+{"agents": [
+  {"type": "structured_decision", "template": "<agent template id>", "index": 1, "weight": 3},
+  {"type": "structured_decision", "template": "<agent template id>", "index": 1, "weight": 1, "relay": ["<daemon id>"]},
+  {"type": "voter", "template": "<agent template id>", "index": 2, "weight": 1}
+]}
+```
+
+The agents asked, each by its template and index, each with a `weight`
+greater than zero. At least one. Only the proportions of the weights
+matter. Each is of one of two kinds, named by `type`:
+
+- **`structured_decision`**: an agent that takes structured decisions.
+  The decision is sent to it as it came.
+- **`voter`**: any agent that declares the
+  Objective-Superintelligence-Tool itself, member for member as this
+  agent declares it (see "Dependency"), so that the two share one
+  tool. It is told that a
+  decision waits in its queue, reads it with the tool's `get`, and
+  answers with the tool's `vote`: one pick per question, counted as
+  probability 1 for what it picked. It needs no support for structured
+  decisions.
+
+A structured decision agent on another daemon carries `relay`: the
+route to that daemon, as every daemon request's `relay` is. The first
+id is this daemon's record of a remote daemon (`daemons list`), and
+each id after it is the record the daemon before it keeps of the next.
+`template` and `index` are then the agent's on the daemon the route
+ends at. One on this daemon has no `relay`: an empty one, or `null`,
+is refused, so that one list of agents is one template.
+
+A voter is on this daemon, always: it votes through the tool, which is
+this daemon's. A `relay` on a voter is refused.
+
+## What it does with a decision
+
+1. Echoes the decision.
+2. Calls its dependency tool, the Objective-Superintelligence tool, which
+   puts the same decision to every agent listed and returns each one's
+   answers, or that it failed.
+3. Leaves out every agent that failed, and every agent whose answers do
+   not fit the questions (a question unanswered, an answer of the wrong
+   type, options or levels that do not match the question's).
+4. Answers each question with the average over the agents left, each
+   weighed by its weight, the weights of those left re-normalised:
+   - `noul`: the average `noul`;
+   - `choice`: the average probability of each option;
+   - `score`: the average probability of each level.
+
+   It names no winning option and states no score. The daemon computes
+   both from the averaged probabilities as it logs the answer: `choice`
+   is the option with the highest probability (the alphabetically first
+   on a tie), and `score` is the sum of each level's probability times
+   its position, the first level counting 0.
+5. If no agent is left, or the tool could not be called, the run ends
+   with a fatal notification and no answer.
+
+## Modalities
+
+Every modality is accepted, in the prompt, in the instructions and in
+the choices: the
+decision is passed on as it came. A structured decision agent that
+does not take a modality the decision uses refuses it, and is left out
+as a failure. So is one whose route could not be taken. A voter reads
+the decision as JSON, with each image, audio or file as a part of its
+own, inside the quoted string it belongs to.
+
+## Dependency
+
+One, always: the Objective-Superintelligence-Tool, declared as
+
+```json
+{"image": {"digest": "sha256:<the tool image's digest>"},
+ "extra_memory": 0,
+ "extra_disk": 0,
+ "arguments": {"superintelligence_agent_digest": "sha256:<this image's digest>"}}
+```
+
+The tool's image is fixed in this image. The agent is told its own
+image's digest at its registration, and gives it to the tool, which
+serves `structured_decisions` to an agent of that image. The
+declaration adds nothing to the memory and the disk the tool's image
+says it needs, and names no provider, no mount and nothing exposed.
+How the tool is kept is the tool image's own to say: lazy, and one
+tool for every agent that declares this same dependency.
+
+The agent names
+its agents (weights left out) on every call of the tool's
+`structured_decisions`. To every other agent that declares it, the tool serves `get`
+and `vote`, which is how a voter takes part. The tool declares
+`message` over any agent and `relay` over any remote daemon, which is
+all the access it has.
