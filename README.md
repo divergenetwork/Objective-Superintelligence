@@ -152,5 +152,6 @@ this GitHub repository as a trusted publisher, so a run proves to
 `identity.diverge.network` which repository it is, and is given a
 token for the registry that lasts an hour.
 
-A workflow is run from the repository's default branch, so these are
-runnable once this branch is on `main`.
+Each image carries the project's icon, at 512 and at 64 pixels, as
+`.diverge/icon-512.png` and `.diverge/icon-64.png` in its folder. Both
+are made from `OBJSI_DARK.png`.
