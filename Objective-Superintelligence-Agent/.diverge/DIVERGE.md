@@ -210,13 +210,16 @@ own, inside the quoted string it belongs to.
 One, always: the Objective-Superintelligence-Tool, declared as
 
 ```json
-{"image": {"digest": "sha256:<the tool image's digest>"},
+{"image": {"digest": "sha256:<the tool image's digest>",
+           "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-tool"}]},
  "extra_memory": 0,
  "extra_disk": 0,
  "arguments": {"superintelligence_agent_digest": "sha256:<this image's digest>"}}
 ```
 
-The tool's image is fixed in this image. The agent is told its own
+The tool's image is fixed in this image, by its digest, and named with
+where its release is published, so that a provider that does not hold
+it pulls it from Diverge's registry. The agent is told its own
 image's digest at its registration, and gives it to the tool, which
 serves `structured_decisions` to an agent of that image. The
 declaration adds nothing to the memory and the disk the tool's image

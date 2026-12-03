@@ -148,15 +148,22 @@ dependency, exactly as the Objective-Superintelligence agent declares
 it, so that it is served `get` and `vote` by the same tool:
 
 ```json
-{"image": {"digest": "sha256:<the tool image's digest>"},
+{"image": {"digest": "sha256:<the tool image's digest>",
+           "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-tool"}]},
  "extra_memory": 0,
  "extra_disk": 0,
  "arguments": {"superintelligence_agent_digest": "sha256:<the agent image's digest>"}}
 ```
 
+`references` says where the image is fetched from, so that a provider
+that does not hold it pulls it from Diverge's registry. It locates the
+image and does not identify it, and is no part of what makes two
+declarations the same.
+
 The tool is one for every agent that declares the same dependency,
-and a dependency is the same when every member of it is: the image,
-the two extras, the arguments, and no provider, mount or exposure. A
+and a dependency is the same when every member of it is: the image's
+digest, the two extras, the arguments, and no provider, mount or
+exposure. A
 voter that declares anything else has another tool, with another
 queue. It needs no support for structured decisions. An agent that
 does not declare the tool, or declares it differently, fails every

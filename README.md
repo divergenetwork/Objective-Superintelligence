@@ -128,15 +128,18 @@ released first, because the agent holds the tool's digest:
 
 1. Run **release tool**. Its summary states the tool image's digest.
 2. Put that digest in
-   `Objective-Superintelligence-Agent/tool-image.json`, with where it
-   may be fetched, and commit:
+   `Objective-Superintelligence-Agent/tool-image.json`, and commit:
 
    ```json
    {
-     "digest": "sha256:…",
-     "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-tool"}]
+     "digest": "sha256:…"
    }
    ```
+
+   Where the tool is published is in the agent's code, which names
+   `registry.diverge.network/diverge/objective-superintelligence-tool`
+   beside the digest when it declares the tool. So a provider that
+   does not hold the tool's image pulls it from there.
 
 3. Run **release agent**. Its summary states the agent image's digest,
    which is what an agent template names, and what a voter gives the
