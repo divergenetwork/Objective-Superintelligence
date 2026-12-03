@@ -43,6 +43,7 @@ mod outcome;
 mod permissions;
 mod register;
 mod server;
+mod shuffle;
 mod store;
 mod structured_decisions;
 mod vote;
