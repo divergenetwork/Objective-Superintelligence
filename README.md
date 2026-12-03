@@ -110,3 +110,47 @@ digest is what an agent template names as its image.
 As committed, `Objective-Superintelligence-Agent/tool-image.json` names
 a tool image built from an earlier revision, which took no arguments:
 `sha256:4f7386f7cb6cd8cc7bab7f6e2a05b630b399de959ef24a00e48adf3948f9b1ba`.
+
+## Releasing
+
+The two images are published at:
+
+| image | where |
+|---|---|
+| The tool | `registry.diverge.network/diverge/objective-superintelligence-tool` |
+| The agent | `registry.diverge.network/diverge/objective-superintelligence-agent` |
+
+Each is built for `linux/amd64` and `linux/arm64`, and tagged with the
+`version` of its own `Cargo.toml` and with `latest`.
+
+A release is run by hand, on GitHub under Actions, and the tool is
+released first, because the agent holds the tool's digest:
+
+1. Run **release tool**. Its summary states the tool image's digest.
+2. Put that digest in
+   `Objective-Superintelligence-Agent/tool-image.json`, with where it
+   may be fetched, and commit:
+
+   ```json
+   {
+     "digest": "sha256:…",
+     "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-tool"}]
+   }
+   ```
+
+3. Run **release agent**. Its summary states the agent image's digest,
+   which is what an agent template names, and what a voter gives the
+   tool as `superintelligence_agent_digest`.
+
+To release a new version of either, change the `version` in its
+`Cargo.toml` and commit first. A version released again takes its tag:
+the tag then names the new image, and the old one is still there by
+its digest.
+
+No secret is stored in this repository. Each registry repository lists
+this GitHub repository as a trusted publisher, so a run proves to
+`identity.diverge.network` which repository it is, and is given a
+token for the registry that lasts an hour.
+
+A workflow is run from the repository's default branch, so these are
+runnable once this branch is on `main`.

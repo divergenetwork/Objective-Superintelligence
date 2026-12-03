@@ -1,0 +1,31 @@
+# Releases the agent's image, `objective-superintelligence-agent`, to
+# registry.diverge.network, by hand: Actions, this workflow, Run workflow.
+#
+# Its version is the `version` of `Objective-Superintelligence-Agent/Cargo.toml`.
+# It is tagged with that and with `latest`. What it does is
+# `release-image.yml`.
+#
+# Release the tool first, and put its digest where the agent names it:
+# the agent names its tool by digest, so an agent is released only after
+# the tool it is for.
+
+name: release agent
+
+on:
+  workflow_dispatch:
+
+# One release of this image at a time, and none cut short.
+concurrency:
+  group: release-agent
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write   # GitHub signs the run the token it publishes by
+
+jobs:
+  release:
+    uses: ./.github/workflows/release-image.yml
+    with:
+      image: objective-superintelligence-agent
+      folder: Objective-Superintelligence-Agent
