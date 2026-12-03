@@ -81,8 +81,8 @@ The pair to use together:
 
 | image | digest |
 |---|---|
-| `Objective-Superintelligence-Tool` | not built yet |
-| `Objective-Superintelligence-Agent` | not built yet |
+| `Objective-Superintelligence-Tool` 1.0.0 | `sha256:604ef5dff92a4d2163a91e459ac268f1178eb5b3e0e7ae0200060d36954f4f7a` |
+| `Objective-Superintelligence-Agent` | not released yet |
 
 A voter needs both: it declares the tool's image, with the agent's
 digest as its argument. A digest is only usable on a provider whose
@@ -108,8 +108,7 @@ with `"path": ["Objective-Superintelligence-Agent"]`. The agent's
 digest is what an agent template names as its image.
 
 As committed, `Objective-Superintelligence-Agent/tool-image.json` names
-a tool image built from an earlier revision, which took no arguments:
-`sha256:4f7386f7cb6cd8cc7bab7f6e2a05b630b399de959ef24a00e48adf3948f9b1ba`.
+the released tool, 1.0.0, the image of both platforms.
 
 ## Releasing
 
