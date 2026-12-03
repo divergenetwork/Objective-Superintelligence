@@ -13,10 +13,10 @@ name = "agent"
 path = "src/main.rs"
 
 [dependencies]
-# The SDK, at one commit of Diverge: the container's contract with the
+# The SDK, from crates.io: the container's contract with the
 # proxy beside it (registration, secrets, the run, the MCP session),
 # the dependency it declares, and the chunks a run is made of.
-diverge-sdk = { git = "https://github.com/divergenetwork/Diverge.git", rev = "e7191d99c90f2833b8e1f1f0df9295707ddf2780" }
+diverge-sdk = { version = "1.0.2" }
 # The run as a generator of events.
 async-stream = { version = "0.3.6" }
 # The program's door: an HTTP server on the loopback the proxy dials,
