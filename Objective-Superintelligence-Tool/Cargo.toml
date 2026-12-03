@@ -1,6 +1,6 @@
 [package]
 name = "tool"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
 authors = ["Diverge <admin@diverge.network>"]
 description = "The Diverge tool container beneath the Objective-Superintelligence agent: puts one structured decision to a list of agents and returns each one's answer"
