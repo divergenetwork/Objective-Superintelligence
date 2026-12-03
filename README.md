@@ -82,7 +82,7 @@ The pair to use together:
 | image | digest |
 |---|---|
 | `Objective-Superintelligence-Tool` 1.0.0 | `sha256:604ef5dff92a4d2163a91e459ac268f1178eb5b3e0e7ae0200060d36954f4f7a` |
-| `Objective-Superintelligence-Agent` | not released yet |
+| `Objective-Superintelligence-Agent` 1.0.0 | `sha256:db06561ec93791ed025abc41b0e7eee8e39c158f28455be1f2f5d525206d0506` |
 
 A voter needs both: it declares the tool's image, with the agent's
 digest as its argument. A digest is only usable on a provider whose
