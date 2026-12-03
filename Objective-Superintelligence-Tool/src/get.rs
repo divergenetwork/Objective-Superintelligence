@@ -8,6 +8,7 @@ use serde::Deserialize;
 
 use crate::failure::Failure;
 use crate::server::State;
+use crate::shuffle::shuffled;
 use crate::store::queue;
 
 /// The tool's name.
@@ -17,7 +18,8 @@ pub const NAME: &str = "get";
 pub const DESCRIPTION: &str = "Take the next structured decision out of your queue. It is returned as one JSON object, with \
 `id`, `content` and `questions`, written across the parts of the result: read them in order, as one text. `content`, each \
 question's `instructions`, each option's `description` and each of a score's `levels` is a quoted string, and an image, audio \
-or a file that belongs to it is a part of its own, standing inside the quotes where it belongs. Each decision is returned \
+or a file that belongs to it is a part of its own, standing inside the quotes where it belongs. A choice's `options` are in \
+no particular order: it is drawn at random for you. A score's `levels` are in order, the lowest first. Each decision is returned \
 once: the next call returns the one after it, or `null` when your queue is empty. Answer a decision with `vote`, giving its `id`.";
 
 /// The tool's parameters: none.
@@ -35,7 +37,9 @@ pub async fn call(state: &State, caller: &key::Agent) -> Result<Vec<ContentBlock
     };
     let content: Vec<ContentBlock> = serde_json::from_str(&read.content).map_err(unreadable)?;
     let questions: Vec<Question> = serde_json::from_str(&read.questions).map_err(unreadable)?;
-    message(read.id, &content, &questions)
+    // Each choice's options in an order drawn for this voter: see
+    // [`shuffled`].
+    message(read.id, &content, &shuffled(&questions))
 }
 
 /// A stored decision that does not read, or a string that could not be

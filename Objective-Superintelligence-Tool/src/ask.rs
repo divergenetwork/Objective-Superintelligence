@@ -15,9 +15,12 @@ use rmcp::model::ContentBlock;
 use crate::agent::Decider;
 use crate::daemon::Daemon;
 use crate::outcome::Outcome;
+use crate::shuffle::shuffled;
 
 /// Put the decision to `agent`, watching, and read what comes back to
-/// its end. An agent with a `relay` is asked on the daemon its route
+/// its end. The agent is sent the decision with each choice's options
+/// in an order of its own, and each score's levels as they are: see
+/// [`shuffled`]. An agent with a `relay` is asked on the daemon its route
 /// ends at: the request carries the route, and this daemon and each
 /// after it carry the request on and the answers back, so what is
 /// read here is that daemon's stream, by the same rules.
@@ -46,7 +49,8 @@ pub async fn ask(daemon: &Daemon, handle: &Handle, agent: &Decider, content: &[C
         agent: agent.reference(),
         message: Message::StructuredDecisions {
             content: content.to_vec(),
-            questions: questions.to_vec(),
+            // Each choice's options in an order drawn for this agent.
+            questions: shuffled(questions),
         },
         watch: Some(true),
         relay: agent.relay(),

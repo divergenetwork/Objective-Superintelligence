@@ -108,6 +108,18 @@ Each is named by its template and index.
 listed, the questions must be valid as a decision's are, or the call
 is refused: a vote is checked against them.
 
+The order the agents read the answers in:
+
+- **A `choice` question's `options` are shuffled.** Each agent asked,
+  a structured decision agent and a voter alike, is shown them in a
+  random order of its own, drawn for that agent and that question. An
+  agent leans toward the first option it reads, and this keeps any
+  one option from being first for all of them. The answers are by
+  option `value`, so they read the same whatever the order.
+- **A `score` question's `levels` are never reordered.** A level is
+  its position: the first is the lowest. List them lowest first; they
+  are always shown in that order.
+
 The result has one entry per agent, in the order `agents` lists them:
 
 ```json
@@ -222,6 +234,8 @@ the result:
 - Everything around the blocks (keys, quotes, commas, brackets,
   indentation) is text parts, before and after them.
 - An option with no description has no `description`.
+- A choice's `options` are in a random order, drawn for this voter. A
+  score's `levels` are in order, the lowest first.
 
 So the parts for a question whose instructions are text, an image,
 then text are:

@@ -21,7 +21,7 @@ pub const NAME: &str = "vote";
 pub const DESCRIPTION: &str = "Vote on one structured decision you took with `get`, by its `id`. `answers` holds exactly one answer \
 for every question of the decision, each naming its question by `id`: for a `noul` question, `answer` is `yes` or `no`; for a \
 `choice` question, `option` is the `value` of the one option you pick; for a `score` question, `level` is the number of the one \
-level you pick, counting the question's `levels` from 0. A decision is voted on once, and only while it is open.";
+level you pick, counting the question's `levels` from 0, the lowest. A decision is voted on once, and only while it is open.";
 
 /// The tool's parameters: the decision, and an answer to each of its
 /// questions.
