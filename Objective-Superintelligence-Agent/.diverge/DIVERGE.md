@@ -109,7 +109,7 @@
       }
     }
   },
-  "memory": 268435456,
+  "memory": 134217728,
   "disk": 268435456,
   "chat": false,
   "structured_decisions": {
