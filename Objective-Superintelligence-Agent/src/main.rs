@@ -12,8 +12,7 @@
 //! The program is an HTTP server on the container's loopback, at the
 //! port [`diverge_sdk::container_proxy::inside::port()`] names, and
 //! the proxy beside it is its only caller: `POST /register` once,
-//! `POST /secrets` and `POST /secrets/collect` around every activation
-//! (the agent takes no secret), `POST /run`, which is one decision,
+//! `POST /run`, which is one decision,
 //! and `POST /enqueue`, which is chat and is refused. `--schema`, the
 //! program's one argument, prints the JSON Schema of the arguments it
 //! takes, which is the `schema` of the image's `/.diverge/DIVERGE.md`
@@ -26,7 +25,6 @@ mod failure;
 mod outcome;
 mod register;
 mod run;
-mod secrets;
 mod tool;
 
 use std::io::Write as _;
@@ -81,8 +79,6 @@ async fn serve() {
     let client = std::sync::Arc::new(Client::new());
     let app = axum::Router::new()
         .route("/register", axum::routing::post(register::register))
-        .route("/secrets", axum::routing::post(secrets::feed))
-        .route("/secrets/collect", axum::routing::post(secrets::collect))
         .route("/run", axum::routing::post(run::run))
         .route("/enqueue", axum::routing::post(run::enqueue))
         .with_state(client);

@@ -1,6 +1,6 @@
 //! The one tool the agent depends on, as it declares it.
 
-use diverge_sdk::shared::containers::dependencies::{Mode, Scope, Template};
+use diverge_sdk::shared::containers::dependencies::Template;
 use diverge_sdk::shared::containers::request::Image;
 use serde_json::json;
 
@@ -16,12 +16,6 @@ use serde_json::json;
 /// [`dependency`].
 const TOOL_IMAGE: &str = include_str!("../tool-image.json");
 
-/// The memory the tool's container is given, in bytes: 256 MiB.
-const MEMORY: u64 = 268_435_456;
-
-/// The disk the tool's container is given, in bytes: 256 MiB.
-const DISK: u64 = 268_435_456;
-
 /// The agent's one dependency: the Objective-Superintelligence tool,
 /// of the image compiled in, made with one argument,
 /// `superintelligence_agent_digest`: the digest of `own`, the image
@@ -33,23 +27,26 @@ const DISK: u64 = 268_435_456;
 /// agent's own arguments, by
 /// [`Arguments::called`](crate::arguments::Arguments::called).
 ///
-/// Lazy and global, with no mount and no secret: one tool for every
-/// agent that declares it with the same arguments, whatever its
-/// template, run while it is used and stopped when it is not. It keeps nothing, so nothing is
-/// lost when it stops, and it may mount nothing, since a mount is
-/// only for a tool of one agent.
+/// How the tool is kept running, how far it is shared, and the
+/// memory and the disk it needs are the tool image's own to say, in
+/// its document: lazy, one tool for every agent that declares this
+/// same template, whatever its agent template. This declaration adds
+/// nothing to its memory or its disk, and names no provider, no mount
+/// and nothing exposed. A voter that declares the tool declares it
+/// member for member as this does, since the template's id is the
+/// hash of all of it.
 pub fn dependency(own: &Image) -> Result<Template, String> {
     let image: Image = serde_json::from_str(TOOL_IMAGE).map_err(|error| format!("the tool image compiled into this agent is not an image: {error}"))?;
     Ok(Template {
         image,
-        memory: MEMORY,
-        disk: DISK,
+        extra_memory: 0,
+        extra_disk: 0,
         arguments: json!({ "superintelligence_agent_digest": own.digest }),
-        secrets: Vec::new(),
-        mode: Mode::Lazy {
-            scope: Scope::Global,
-            fuse_file_mounts: Vec::new(),
-            fuse_directory_mounts: Vec::new(),
-        },
+        provider: None,
+        fuse_file_mounts: Vec::new(),
+        fuse_directory_mounts: Vec::new(),
+        agent_fuse_file_mounts: Vec::new(),
+        agent_fuse_directory_mounts: Vec::new(),
+        expose: Vec::new(),
     })
 }

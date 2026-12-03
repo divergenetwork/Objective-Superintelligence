@@ -32,7 +32,7 @@ pub fn registered() -> Option<&'static Registered> {
 /// no agent, or that carry a weight that is not greater than zero are
 /// `400`; a second registration, whatever it carries, is `409`;
 /// otherwise `200`, declaring the one [`dependency`], told the image
-/// this registration says the agent runs, and nothing else — no secret, and no permission, which an agent has none of.
+/// this registration says the agent runs, and nothing else: no permission, which an agent asks for none of.
 pub async fn register(Json(request): Json<register::request::Request>) -> Result<(StatusCode, Json<Response>), (StatusCode, Json<Value>)> {
     let refused = |error: String| (StatusCode::BAD_REQUEST, Json(json!({ "kind": "arguments", "error": error })));
     let arguments = serde_json::from_value::<Arguments>(request.arguments).map_err(|error| refused(error.to_string()))?;

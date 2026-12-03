@@ -21,7 +21,7 @@ pub fn registered() -> Option<&'static Arguments> {
 /// `POST /register`: arguments that are not [`Arguments`] are
 /// `400`; a second registration, whatever it carries, is `409`;
 /// otherwise `200` with the tool's [`permissions`]. It depends on
-/// nothing and takes no secret.
+/// nothing.
 pub async fn register(Json(request): Json<register::request::Request>) -> Result<(StatusCode, Json<Response>), (StatusCode, Json<Value>)> {
     let arguments = match serde_json::from_value::<Arguments>(request.arguments) {
         Ok(arguments) => arguments,
