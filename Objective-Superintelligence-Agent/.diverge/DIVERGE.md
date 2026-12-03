@@ -136,6 +136,8 @@
 Answers a structured decision with the weighted average of other
 agents' answers. It takes structured decisions only: it has no chat.
 
+Source: [github.com/divergenetwork/Objective-Superintelligence](https://github.com/divergenetwork/Objective-Superintelligence), in the folder [`Objective-Superintelligence-Agent`](https://github.com/divergenetwork/Objective-Superintelligence/tree/main/Objective-Superintelligence-Agent).
+
 ## Arguments
 
 ```json

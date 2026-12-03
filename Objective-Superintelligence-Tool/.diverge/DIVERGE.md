@@ -30,6 +30,8 @@
 The dependency tool of the Objective-Superintelligence agent. It serves
 one of two sets of tools by who calls it.
 
+Source: [github.com/divergenetwork/Objective-Superintelligence](https://github.com/divergenetwork/Objective-Superintelligence), in the folder [`Objective-Superintelligence-Tool`](https://github.com/divergenetwork/Objective-Superintelligence/tree/main/Objective-Superintelligence-Tool).
+
 ## Arguments
 
 ```json
