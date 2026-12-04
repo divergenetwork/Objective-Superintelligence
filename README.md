@@ -122,6 +122,12 @@ The two images are published at:
 Each is built for `linux/amd64` and `linux/arm64`, and tagged with the
 `version` of its own `Cargo.toml` and with `latest`.
 
+The release also tells the registry which version of Diverge the image
+is built for: the version of the `diverge-sdk` dependency in
+the image's own `Cargo.toml`. The dependency must name one version, as `"1.0.2"` or
+`{ version = "1.0.2" }` do: a range, or a `git` or `path` dependency
+with no version, stops the run before the build.
+
 A release is run by hand, on GitHub under Actions, and the tool is
 released first, because the agent holds the tool's digest:
 
