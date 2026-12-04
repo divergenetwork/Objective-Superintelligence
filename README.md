@@ -116,8 +116,8 @@ The two images are published at:
 
 | image | where |
 |---|---|
-| The tool | `registry.diverge.network/diverge/objective-superintelligence-tool` |
-| The agent | `registry.diverge.network/diverge/objective-superintelligence-agent` |
+| The tool | [`registry.diverge.network/diverge/objective-superintelligence-tool`](https://diverge.network/registry/diverge/objective-superintelligence-tool) |
+| The agent | [`registry.diverge.network/diverge/objective-superintelligence-agent`](https://diverge.network/registry/diverge/objective-superintelligence-agent) |
 
 Each is built for `linux/amd64` and `linux/arm64`, and tagged with the
 `version` of its own `Cargo.toml` and with `latest`.
@@ -142,7 +142,7 @@ released first, because the agent holds the tool's digest:
    ```
 
    Where the tool is published is in the agent's code, which names
-   `registry.diverge.network/diverge/objective-superintelligence-tool`
+   [`registry.diverge.network/diverge/objective-superintelligence-tool`](https://diverge.network/registry/diverge/objective-superintelligence-tool)
    beside the digest when it declares the tool. So a provider that
    does not hold the tool's image pulls it from there.
 
