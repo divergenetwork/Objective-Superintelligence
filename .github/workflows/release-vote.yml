@@ -1,22 +1,22 @@
-# Releases the tool's image, `objective-superintelligence-tool`, to
+# Releases the Vote tool's image, `objective-superintelligence-vote`, to
 # registry.diverge.network, by hand: Actions, this workflow, Run workflow.
 #
-# Its version is the `version` of `Objective-Superintelligence-Tool/Cargo.toml`.
+# Its version is the `version` of `Objective-Superintelligence-Vote/Cargo.toml`.
 # It is tagged with that and with `latest`. What it does is
 # `release-image.yml`.
 #
-# Release the tool first. The agent names its tool by digest, so the
-# tool's digest, which this run's summary states, is what the agent is
-# built with.
+# Release the Vote tool first. The agent names the Vote tool by digest,
+# so the Vote tool's digest, which this run's summary states, is what the
+# agent is built with.
 
-name: release tool
+name: release vote
 
 on:
   workflow_dispatch:
 
 # One release of this image at a time, and none cut short.
 concurrency:
-  group: release-tool
+  group: release-vote
   cancel-in-progress: false
 
 permissions:
@@ -27,5 +27,5 @@ jobs:
   release:
     uses: ./.github/workflows/release-image.yml
     with:
-      image: objective-superintelligence-tool
-      folder: Objective-Superintelligence-Tool
+      image: objective-superintelligence-vote
+      folder: Objective-Superintelligence-Vote

@@ -5,20 +5,20 @@ use diverge_sdk::shared::containers::request::{Image, Reference};
 use serde_json::json;
 
 /// The image of the Objective-Superintelligence tool this agent was
-/// built against: its digest, compiled in from `tool-image.json`
+/// built against: its digest, compiled in from `vote-image.json`
 /// beside the crate. The digest is the image. A new release of the
 /// tool is a new digest there, and a new build of this agent.
 ///
 /// The tool's image holds nothing of this one, so the tool is
 /// released first. It is told this agent's image as an argument
 /// instead: see [`dependency`].
-const TOOL_IMAGE: &str = include_str!("../tool-image.json");
+const TOOL_IMAGE: &str = include_str!("../vote-image.json");
 
 /// Diverge's own registry, as an image reference names it.
 const REGISTRY: &str = "registry.diverge.network";
 
 /// Where the tool's releases are published there.
-const REPOSITORY: &str = "diverge/objective-superintelligence-tool";
+const REPOSITORY: &str = "diverge/objective-superintelligence-vote";
 
 /// The agent's one dependency: the Objective-Superintelligence tool,
 /// of the image compiled in, made with one argument,

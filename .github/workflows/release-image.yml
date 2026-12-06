@@ -53,8 +53,8 @@
 # THE FOLDER AND THE IMAGE
 #
 #   An image is built from its own folder, which is the build's context:
-#   `Objective-Superintelligence-Tool` or
-#   `Objective-Superintelligence-Agent`. Its registry repository has the
+#   `Objective-Superintelligence-Vote` or
+#   `Objective-Superintelligence`. Its registry repository has the
 #   same name in lowercase, since a registry repository has no capital.
 #
 # HOW A MULTI-PLATFORM IMAGE IS PUT TOGETHER

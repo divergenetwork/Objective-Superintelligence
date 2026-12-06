@@ -1,7 +1,7 @@
 ---
 {
   "type": "agent",
-  "name": "Objective-Superintelligence-Agent",
+  "name": "Objective-Superintelligence",
   "description": "Answers a structured decision with the weighted average of other agents' answers.",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",

@@ -23,8 +23,8 @@ WORKDIR /build
 
 COPY Cargo.toml Cargo.lock ./
 COPY src src
-# The tool image this agent declares, compiled into the binary.
-COPY tool-image.json tool-image.json
+# The Vote tool's image this agent declares, compiled into the binary.
+COPY vote-image.json vote-image.json
 
 # --locked: the versions the lockfile beside the crate resolved.
 RUN cargo build --release --locked
@@ -32,7 +32,7 @@ RUN cargo build --release --locked
 # alpine:latest, by digest.
 FROM docker.io/library/alpine@sha256:28bd5fe8b56d1bd048e5babf5b10710ebe0bae67db86916198a6eec434943f8b
 
-COPY --from=build /build/target/release/agent /usr/local/bin/agent
+COPY --from=build /build/target/release/objective-superintelligence /usr/local/bin/objective-superintelligence
 
 # The image's arguments schema and its description, read by the proxy.
 COPY .diverge /.diverge
@@ -41,4 +41,4 @@ COPY .diverge /.diverge
 # names. Nothing is exposed: the proxy the host injects is the only
 # thing that dials it, and it is beside it.
 
-ENTRYPOINT ["/usr/local/bin/agent"]
+ENTRYPOINT ["/usr/local/bin/objective-superintelligence"]

@@ -1,6 +1,6 @@
 [package]
-name = "agent"
-version = "1.0.1"
+name = "objective-superintelligence"
+version = "1.0.0"
 edition = "2024"
 authors = ["Diverge <admin@diverge.network>"]
 description = "A Diverge agent container that answers a structured decision with the weighted average of other agents' answers"
@@ -9,7 +9,7 @@ repository = "https://github.com/divergenetwork/Objective-Superintelligence"
 publish = false
 
 [[bin]]
-name = "agent"
+name = "objective-superintelligence"
 path = "src/main.rs"
 
 [dependencies]
@@ -20,8 +20,7 @@ diverge-sdk = { version = "1.0.3" }
 # The run as a generator of events.
 async-stream = { version = "0.3.6" }
 # The program's door: an HTTP server on the loopback the proxy dials,
-# `/register`, the secrets' two paths, `/run` as server-sent events,
-# and `/enqueue`, refused.
+# `/register`, `/run` as server-sent events, and `/enqueue`, refused.
 axum = { version = "0.8.9" }
 # The dependency tool, called over the proxy's MCP; the same version
 # and features the agent images use.

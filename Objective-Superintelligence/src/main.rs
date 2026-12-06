@@ -46,7 +46,7 @@ fn main() {
         (None, None) => {}
         (Some(argument), None) if argument == "--schema" => return schema(),
         _ => {
-            let _ = writeln!(std::io::stderr(), "usage: agent [--schema]");
+            let _ = writeln!(std::io::stderr(), "usage: objective-superintelligence [--schema]");
             std::process::exit(2);
         }
     }

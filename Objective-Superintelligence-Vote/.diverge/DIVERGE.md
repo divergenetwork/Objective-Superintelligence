@@ -1,7 +1,7 @@
 ---
 {
   "type": "tool",
-  "name": "Objective-Superintelligence-Tool",
+  "name": "Objective-Superintelligence-Vote",
   "description": "Puts a structured decision to the agents an Objective-Superintelligence agent lists, and takes voters' votes on it.",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",

@@ -1,13 +1,14 @@
-# Releases the agent's image, `objective-superintelligence-agent`, to
+# Releases the agent's image, `objective-superintelligence`, to
 # registry.diverge.network, by hand: Actions, this workflow, Run workflow.
 #
-# Its version is the `version` of `Objective-Superintelligence-Agent/Cargo.toml`.
+# Its version is the `version` of `Objective-Superintelligence/Cargo.toml`.
 # It is tagged with that and with `latest`. What it does is
 # `release-image.yml`.
 #
-# Release the tool first, and put its digest where the agent names it:
-# the agent names its tool by digest, so an agent is released only after
-# the tool it is for.
+# Release the Vote tool first, and put its digest in
+# `Objective-Superintelligence/vote-image.json`: the agent names the Vote
+# tool by digest, so an agent is released only after the Vote tool it is
+# for.
 
 name: release agent
 
@@ -27,5 +28,5 @@ jobs:
   release:
     uses: ./.github/workflows/release-image.yml
     with:
-      image: objective-superintelligence-agent
-      folder: Objective-Superintelligence-Agent
+      image: objective-superintelligence
+      folder: Objective-Superintelligence
