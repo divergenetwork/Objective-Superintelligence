@@ -111,6 +111,7 @@
   },
   "memory": 134217728,
   "disk": 268435456,
+  "mode": "lazy",
   "chat": false,
   "structured_decisions": {
     "prompt_modalities": {
