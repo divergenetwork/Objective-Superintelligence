@@ -2,6 +2,8 @@
 //! much each one's answer counts.
 
 use diverge_sdk::daemon::endpoints::daemons::DaemonId;
+use diverge_sdk::daemon::reference;
+use diverge_sdk::shared::relay::Relay;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
@@ -51,16 +53,25 @@ pub enum Agent {
         #[schemars(extend("exclusiveMinimum" = 0))]
         weight: f64,
     },
-    /// An agent that votes: it declares Objective-Superintelligence-Tool
+    /// An agent that votes: it declares Objective-Superintelligence-Vote
     /// itself, is told that a decision waits in its queue there, reads
-    /// it with `get` and answers it with `vote`. It is on this daemon,
-    /// always: the tool it votes through is this daemon's, so a voter
-    /// has no `relay`.
+    /// it with `get` and answers it with `vote`. It may be on another
+    /// daemon, and votes through the Vote tool of the daemon it is on.
     Voter {
         /// The agent's template, by id.
         template: String,
         /// The agent's index among the agents made from that template.
         index: u64,
+        /// The daemon the agent is on, where it is not this one: the
+        /// route to it, as a request's `relay` is. The first ID is
+        /// this daemon's record of a remote daemon, and each ID after
+        /// it is the record the daemon before it keeps of the next;
+        /// the agent is on the daemon the route ends at, and
+        /// `template` and `index` are that daemon's. Left out for an
+        /// agent on this daemon; never empty.
+        #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "route")]
+        #[schemars(with = "Vec<DaemonId>", length(min = 1))]
+        relay: Option<Vec<DaemonId>>,
         /// How much this agent's answer counts beside the others': a
         /// number greater than zero. Only the proportions matter:
         /// weights of 1 and 3 average as weights of 0.25 and 0.75 do.
@@ -88,6 +99,36 @@ fn route<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Vec<Daemon
 }
 
 impl Agent {
+    /// The agent's kind, as its `type` names it.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Agent::StructuredDecision { .. } => "structured_decision",
+            Agent::Voter { .. } => "voter",
+        }
+    }
+
+    /// The agent's template, by id.
+    pub fn template(&self) -> &str {
+        match self {
+            Agent::StructuredDecision { template, .. } | Agent::Voter { template, .. } => template,
+        }
+    }
+
+    /// The agent's index among the agents made from its template.
+    pub fn index(&self) -> u64 {
+        match self {
+            Agent::StructuredDecision { index, .. } | Agent::Voter { index, .. } => *index,
+        }
+    }
+
+    /// The route to the daemon the agent is on; none for an agent on
+    /// this daemon.
+    pub fn route(&self) -> Option<&[DaemonId]> {
+        match self {
+            Agent::StructuredDecision { relay, .. } | Agent::Voter { relay, .. } => relay.as_deref(),
+        }
+    }
+
     /// The agent's weight, whichever kind it is.
     pub fn weight(&self) -> f64 {
         match self {
@@ -95,27 +136,35 @@ impl Agent {
         }
     }
 
-    /// The agent as the tool's `structured_decisions` takes it: its
-    /// kind, its template and index, and its `relay` where it has one.
-    /// Its weight is left out: the tool asks, and weighs nothing.
-    fn called(&self) -> Value {
-        match self {
-            Agent::StructuredDecision { template, index, relay: Some(relay), .. } => {
-                json!({ "type": "structured_decision", "template": template, "index": index, "relay": relay })
-            }
-            Agent::StructuredDecision { template, index, relay: None, .. } => json!({ "type": "structured_decision", "template": template, "index": index }),
-            Agent::Voter { template, index, .. } => json!({ "type": "voter", "template": template, "index": index }),
+    /// The agent, as a request to the daemon it is on names it.
+    pub fn reference(&self) -> reference::Agent {
+        reference::Agent::TemplateIndex {
+            template: self.template().to_owned(),
+            index: self.index(),
+        }
+    }
+
+    /// The route every request about the agent takes, as a request's
+    /// `relay` is: the agent's own, or none for an agent on this
+    /// daemon.
+    pub fn relay(&self) -> Option<Relay> {
+        self.route().map(|route| Relay(route.to_vec()))
+    }
+
+    /// The agent as the run's notification states it: its kind, its
+    /// template and index, its `relay` where it has one, and whether
+    /// its answer counted. Its weight is left out: it is the
+    /// arguments', and the caller has them.
+    pub fn tallied(&self, succeeded: bool) -> Value {
+        let (kind, template, index) = (self.kind(), self.template(), self.index());
+        match self.route() {
+            Some(relay) => json!({ "type": kind, "template": template, "index": index, "relay": relay, "succeeded": succeeded }),
+            None => json!({ "type": kind, "template": template, "index": index, "succeeded": succeeded }),
         }
     }
 }
 
 impl Arguments {
-    /// The agents as the tool's `structured_decisions` takes them, in
-    /// the arguments' order: see [`Agent::called`].
-    pub fn called(&self) -> Vec<Value> {
-        self.agents.iter().map(Agent::called).collect()
-    }
-
     /// Each agent's weight as the decimal the averaging is done in,
     /// in the arguments' order; or why the arguments cannot be taken.
     ///
