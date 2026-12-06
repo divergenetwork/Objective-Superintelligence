@@ -7,7 +7,7 @@
 pub mod queue;
 mod schema;
 
-use diverge_sdk::container_proxy::inside::{Client, Database};
+use diverge_sdk::container_proxy::inside::{Client, Scope};
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use tokio::sync::OnceCell;
@@ -15,10 +15,11 @@ use tokio::sync::OnceCell;
 use crate::failure::Failure;
 
 /// The pool, made on the first use that needs the database, with the
-/// tables ensured and emptied. The database is the tool's `template`
-/// one: the tool is one container for every agent that declares its
-/// template, and runs for no one agent, so it has no `instance`
-/// database, and its template's is its alone. A failure leaves nothing behind, so the
+/// tables ensured and emptied. The database is the tool's compartment
+/// of the scope `template`, as its owner: the tool is one container
+/// for every agent that declares its template, and runs for no one
+/// agent, so it has no compartment of the scope `instance`, and its
+/// template's is its alone. A failure leaves nothing behind, so the
 /// next use tries again.
 #[derive(Default)]
 pub struct Store {
@@ -30,7 +31,7 @@ impl Store {
     pub async fn pool(&self, client: &Client) -> Result<&PgPool, Failure> {
         self.pool
             .get_or_try_init(|| async {
-                let pool = PgPoolOptions::new().max_connections(8).connect(&client.postgres_url(Database::Template)).await?;
+                let pool = PgPoolOptions::new().max_connections(8).connect(&client.postgres_url(Scope::Template)).await?;
                 schema::ensure(&pool).await?;
                 Ok::<_, Failure>(pool)
             })
