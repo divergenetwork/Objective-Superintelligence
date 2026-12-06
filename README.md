@@ -161,14 +161,14 @@ by it. The Vote tool's image holds nothing of the agent, and takes no
 argument. So the Vote tool is built and released first, and the agent
 second.
 
-| image | registry repository | version | |
+| image | registry repository | version | digest |
 |---|---|---|---|
-| `Objective-Superintelligence-Vote` | `registry.diverge.network/diverge/objective-superintelligence-vote` | 1.0.0 | not released yet |
-| `Objective-Superintelligence` | `registry.diverge.network/diverge/objective-superintelligence` | 1.0.0 | not released yet |
+| `Objective-Superintelligence-Vote` | `registry.diverge.network/diverge/objective-superintelligence-vote` | 1.0.0 | `sha256:0fe27d6ffa164291dadb421521099a074d8e7e426af3553c896cd63dce397a07` |
+| `Objective-Superintelligence` | `registry.diverge.network/diverge/objective-superintelligence` | 1.0.0 | `sha256:5ed22cbc9dc2111723deff4789b6422169c9589c486e065a18422b37ef6b4203` |
 
-Once they are released, the digest of each release is stated here,
-the Vote tool's beside the agent image built with it. A voter declares
-the Vote tool digest of the agent image it is listed by.
+The agent 1.0.0 is built with the Vote tool 1.0.0. Both are built for
+Diverge 1.0.3. A voter declares the Vote tool digest of the agent image
+it is listed by.
 
 A digest is only usable on a provider whose Store holds that image, or
 that can fetch it. The agent names the Vote tool's registry repository
