@@ -1,8 +1,8 @@
 //! The voters' queues, in the tool's database.
 //!
-//! Two tables: [`schema`] makes them; [`queue`] puts a decision in
-//! every voter's queue, hands a voter the next one, and takes entries
-//! out again. A decision is stored once, however many queues it is in.
+//! One table: [`schema`] makes it; [`queue`] puts a vote in its
+//! voter's queue, hands a voter the next one, and takes votes out
+//! again. A vote is one row, holding its decision.
 
 pub mod queue;
 mod schema;
@@ -15,7 +15,7 @@ use tokio::sync::OnceCell;
 use crate::failure::Failure;
 
 /// The pool, made on the first use that needs the database, with the
-/// tables ensured and emptied. The database is the tool's compartment
+/// table ensured and emptied. The database is the tool's compartment
 /// of the scope `template`, as its owner: the tool is one container
 /// for every agent that declares its template, and runs for no one
 /// agent, so it has no compartment of the scope `instance`, and its
