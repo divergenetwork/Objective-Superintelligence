@@ -1,27 +1,25 @@
-//! `tool`, as a tool container: what it serves depends on who calls.
+//! `objective-superintelligence-vote`, as a tool container: the
+//! voters' queues of structured decisions, and their votes.
 //!
-//! The tool takes one argument: the image digest of the
-//! Objective-Superintelligence agent it serves. Every request it
-//! receives carries the caller the daemon attested, and the tool
-//! serves one of two modes by it — see [`caller`]:
+//! The Objective-Superintelligence agent puts a decision to a voter
+//! through the tool's API, in one request, `POST /api`: it puts a vote
+//! in the voter's queue, its answer is the vote once the voter makes
+//! it, and letting go of it before then cancels the vote. See [`api`].
+//! Telling the voter that a decision waits is the agent's work, not
+//! the tool's.
 //!
-//! - **An agent of that image** is served
-//!   `structured_decisions`, which takes the agents to ask, each by
-//!   its template and index and, for one on another daemon, the route
-//!   to it, with a decision — a prompt and typed questions — and
-//!   sends the decision to every one of them through the daemon,
-//!   watching each, and returns what each answered, or that it failed.
-//!   It weighs nothing and averages nothing: that is the agent's work.
-//!   An agent listed as a voter is not sent the decision: it is put in
-//!   the voter's queue, the voter is told so, and its vote is waited
-//!   for.
-//! - **Every other caller** is served `get` and `vote`: the next
-//!   decision in its queue, and its vote on one.
+//! Every agent that declares the tool is served two tools over MCP,
+//! on its own queue, which its template and index name as the daemon
+//! attests them: `get`, the next decision in its queue, and `vote`,
+//! its vote on one. See [`caller`].
+//!
+//! The tool takes no argument, and asks the daemon for nothing: it
+//! keeps the queues, and is called.
 //!
 //! The program is an HTTP server on the container's loopback, at the
 //! port [`diverge_sdk::container_proxy::inside::port()`] names, and
 //! the proxy beside it is its only caller: `POST /register` once,
-//! and the MCP server at `/mcp`.
+//! the MCP server at `/mcp`, and the API at `/api`.
 //! `--schema`, the program's one argument, prints the JSON Schema of
 //! the arguments it takes, which is the `schema` of the image's
 //! `/.diverge/DIVERGE.md` frontmatter.
@@ -29,29 +27,26 @@
 //! # Nothing of the proxy's is counted on at the start
 //!
 //! The host injects the proxy at runtime, and it may not be up when
-//! the program starts. So the daemon and the database are each
-//! reached when a call first needs them, and kept.
+//! the program starts. So the database is reached when a call first
+//! needs it, and kept.
 
-mod agent;
+mod api;
 mod arguments;
-mod ask;
 mod caller;
-mod daemon;
 mod failure;
 mod get;
-mod outcome;
-mod permissions;
+mod random;
 mod register;
 mod server;
 mod shuffle;
 mod store;
-mod structured_decisions;
 mod vote;
-mod voters;
+mod waiters;
 
 use std::io::Write as _;
 use std::sync::Arc;
 
+use axum::extract::DefaultBodyLimit;
 use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
 use rmcp::transport::{StreamableHttpServerConfig, StreamableHttpService};
 
@@ -98,13 +93,37 @@ fn schema() {
 
 /// The server, for the container's life, bound on the loopback: the
 /// proxy is the only thing that dials it, and it is beside it. Every
-/// MCP session the proxy opens shares one [`Server`], so the daemon
-/// connection and the database pool are each made once.
+/// MCP session the proxy opens shares one [`Server`], and the API's
+/// route shares its state, so the database pool is made once and a
+/// vote made over MCP reaches the request that waits for it. The
+/// rules:
+///
+/// 1. **No MCP session ends for being idle, and none for being slow
+///    to begin.** rmcp's defaults end a session after five minutes in
+///    which neither side sent anything, and one that is not
+///    initialized in time; those are for a server behind a network
+///    proxy, whose connections die unsaid. The only caller here is
+///    the proxy beside this program, on the loopback, and a session
+///    of its ends when it ends it or the container does.
+/// 2. **A decision is taken whatever its size.** Its content may hold
+///    images, audio and files, so `POST /api` reads its body with no
+///    limit, where axum's default would refuse one past 2 MB.
+/// 3. **A `POST /api` waits as long as the vote takes.** Nothing times
+///    it out: it ends with the vote, with its caller, or where no vote
+///    can come.
 async fn serve() {
     let server = Server::default();
-    let mcp = StreamableHttpService::new(move || Ok(server.clone()), Arc::new(LocalSessionManager::default()), StreamableHttpServerConfig::default());
+    let state = server.state();
+    // Rule 1.
+    let mut sessions = LocalSessionManager::default();
+    sessions.session_config.keep_alive = None;
+    sessions.session_config.init_timeout = None;
+    let mcp = StreamableHttpService::new(move || Ok(server.clone()), Arc::new(sessions), StreamableHttpServerConfig::default());
     let app = axum::Router::new()
         .route("/register", axum::routing::post(register::register))
+        // Rule 2. Rule 3: no layer bounds it.
+        .route(api::PATH, axum::routing::post(api::post).layer(DefaultBodyLimit::disable()))
+        .with_state(state)
         .nest_service("/mcp", mcp);
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", diverge_sdk::container_proxy::inside::port())).await.expect("the port could not be bound");
     axum::serve(listener, app).await.expect("the server stopped unexpectedly");
