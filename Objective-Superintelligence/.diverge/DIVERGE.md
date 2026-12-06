@@ -273,7 +273,7 @@ Where at least one voter is on this daemon (has no `relay`), the agent
 declares the tool as its one dependency:
 
 ```json
-{"image": {"digest": "sha256:<the Vote tool image's digest>",
+{"image": {"digest": "sha256:0fe27d6ffa164291dadb421521099a074d8e7e426af3553c896cd63dce397a07",
            "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-vote"}]},
  "extra_memory": 0,
  "extra_disk": 0,

@@ -117,15 +117,15 @@ A voter declares the Vote tool as a dependency, exactly as the agent
 does:
 
 ```json
-{"image": {"digest": "sha256:<the Vote tool image's digest>",
+{"image": {"digest": "sha256:0fe27d6ffa164291dadb421521099a074d8e7e426af3553c896cd63dce397a07",
            "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-vote"}]},
  "extra_memory": 0,
  "extra_disk": 0,
  "arguments": {}}
 ```
 
-The digest is the one the agent image was built with: see "Images"
-below. The tool is one for every agent that declares the same
+That digest is the Vote tool 1.0.0, the one the agent 1.0.0 is built
+with: see "Images" below. The tool is one for every agent that declares the same
 dependency, member for member: the same digest, no extra memory or
 disk, `"arguments": {}`, and no provider, mount or exposure. Only then
 does the voter read the queue the agent puts its decisions in.
