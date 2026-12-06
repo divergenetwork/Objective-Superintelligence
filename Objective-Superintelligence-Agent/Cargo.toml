@@ -1,6 +1,6 @@
 [package]
 name = "agent"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 authors = ["Diverge <admin@diverge.network>"]
 description = "A Diverge agent container that answers a structured decision with the weighted average of other agents' answers"
@@ -16,7 +16,7 @@ path = "src/main.rs"
 # The SDK, from crates.io: the container's contract with the
 # proxy beside it (registration, secrets, the run, the MCP session),
 # the dependency it declares, and the chunks a run is made of.
-diverge-sdk = { version = "1.0.2" }
+diverge-sdk = { version = "1.0.3" }
 # The run as a generator of events.
 async-stream = { version = "0.3.6" }
 # The program's door: an HTTP server on the loopback the proxy dials,
