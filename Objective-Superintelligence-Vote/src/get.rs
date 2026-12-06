@@ -31,7 +31,7 @@ pub struct Parameters {}
 /// text part `null` where its queue is empty. The entry is marked read
 /// as it is handed over, so no call returns it again.
 pub async fn call(state: &State, caller: &key::Agent) -> Result<Vec<ContentBlock>, Failure> {
-    let pool = state.store.pool(state.daemon.client()).await?;
+    let pool = state.store.pool(&state.client).await?;
     let Some(read) = queue::next(pool, &caller.template, caller.index).await? else {
         return Ok(vec![ContentBlock::text("null")]);
     };
@@ -145,7 +145,7 @@ fn closed(empty: bool, indent: &str) -> String {
 fn message(id: u32, content: &[ContentBlock], questions: &[Question]) -> Result<Vec<ContentBlock>, Failure> {
     let mut message = Message::default();
     message.filler("{\n  \"id\": ");
-    message.string(&format!("{id:08x}"))?;
+    message.string(&queue::spelled(id))?;
     message.filler(",\n  \"content\": ");
     message.blocks(content)?;
     message.filler(",\n  \"questions\": [");
