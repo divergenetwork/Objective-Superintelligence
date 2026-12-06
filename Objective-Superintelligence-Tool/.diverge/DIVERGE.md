@@ -330,12 +330,13 @@ behind it.
 
 ## State
 
-The voters' queues are kept in the tool's `template` database, which
-the daemon gives every container made from one template. The tool is
-one container for every agent that declares it, so that database is
-its alone. A decision is there only while its `structured_decisions`
-call runs, and whatever a previous run of the tool left is deleted
-when the tool first uses the database.
+The voters' queues are kept in the tool's compartment of the scope
+`template`: the Postgres database the daemon gives every container
+made from one template. The tool is one container for every agent
+that declares it, so that compartment is its alone. A decision is
+there only while its `structured_decisions` call runs, and whatever a
+previous run of the tool left is deleted when the tool first uses the
+compartment.
 
 ## How it is kept
 
