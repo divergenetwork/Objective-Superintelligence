@@ -7,13 +7,16 @@ use diverge_sdk::shared::containers::request::{Image, Reference};
 use serde_json::json;
 use sha2::{Digest as _, Sha256};
 
-/// The image of the Objective-Superintelligence-Vote tool this agent
-/// was built against: its digest, compiled in from `vote-image.json`
-/// beside the crate. The digest is the image. A new release of the
-/// tool is a new digest there, and a new build of this agent; the
-/// tool's image holds nothing of this one, so the tool is released
-/// first.
-const VOTE_IMAGE: &str = include_str!("../vote-image.json");
+/// The Vote tool this agent is for: the digest of the release of
+/// `objective-superintelligence-vote` it was built against, every
+/// platform of it. The digest is the image. The tool's image holds
+/// nothing of this one, so the two are released as a pair, the Vote
+/// tool first, and this is set to what that release published before
+/// the agent is released.
+///
+/// NOT YET SET: no Vote tool has been released. An agent built with
+/// this value declares an image no registry holds.
+const VOTE_DIGEST: &str = "sha256:0000000000000000000000000000000000000000000000000000000000000000";
 
 /// Diverge's own registry, as an image reference names it.
 const REGISTRY: &str = "registry.diverge.network";
@@ -31,7 +34,7 @@ pub struct Vote {
     pub reference: reference::Dependency,
 }
 
-/// The Vote tool, of the image compiled in: its template and its
+/// The Vote tool, of [`VOTE_DIGEST`]: its template and its
 /// name, made once, at the registration. The rules:
 ///
 /// 1. **The template is the image and nothing else**: `{image,
@@ -57,12 +60,14 @@ pub struct Vote {
 ///    names the tool it votes through, and an API request relayed
 ///    there names it so.
 pub fn vote() -> Result<Vote, String> {
-    let mut image: Image = serde_json::from_str(VOTE_IMAGE).map_err(|error| format!("the Vote tool image compiled into this agent is not an image: {error}"))?;
     // Rule 2.
-    image.references = vec![Reference {
-        registry: REGISTRY.to_owned(),
-        name: REPOSITORY.to_owned(),
-    }];
+    let image = Image {
+        digest: VOTE_DIGEST.to_owned(),
+        references: vec![Reference {
+            registry: REGISTRY.to_owned(),
+            name: REPOSITORY.to_owned(),
+        }],
+    };
     // Rule 1.
     let template = Template {
         image,
