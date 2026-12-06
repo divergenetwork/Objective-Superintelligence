@@ -43,7 +43,7 @@ pub fn average(questions: &[Question], outcomes: &[Outcome], weights: &[Decimal]
         .iter()
         .zip(weights)
         .filter_map(|(outcome, weight)| match outcome {
-            Outcome::Answer(answers) if questions.iter().all(|question| fits(question, answers)) => Some((answers, *weight)),
+            Outcome::Answer(answers) if counts(questions, outcome) => Some((answers, *weight)),
             _ => None,
         })
         .collect();
@@ -98,6 +98,17 @@ pub fn average(questions: &[Question], outcomes: &[Outcome], weights: &[Decimal]
             Ok((id(question).to_owned(), answer))
         })
         .collect()
+}
+
+/// Whether an agent's outcome counts in the average of [`average`], by
+/// its rule 1: it is an answer, and the answer fits every question by
+/// rule 2. The one test the average makes, and the one the run's
+/// notification states as each agent's `succeeded`.
+pub fn counts(questions: &[Question], outcome: &Outcome) -> bool {
+    match outcome {
+        Outcome::Answer(answers) => questions.iter().all(|question| fits(question, answers)),
+        Outcome::Failure => false,
+    }
 }
 
 /// A question's id.

@@ -1,13 +1,27 @@
-//! `agent`, as an agent container: a
-//! structured decision, answered with the weighted average of other
-//! agents' answers.
+//! `objective-superintelligence`, as an agent container: a structured
+//! decision, answered with the weighted average of other agents'
+//! answers.
 //!
-//! The agent is made with a list of agents, each with a weight. It
-//! takes structured decisions and nothing else. For each one it calls
-//! its one dependency tool, the Objective-Superintelligence tool, which
-//! puts the same decision to every one of those agents and returns
-//! what each answered; the agent then answers every question with the
-//! average of their answers, each weighed by its agent's weight.
+//! The agent is made with a list of agents, each with a weight, each
+//! on this daemon or, by a route, on another. It takes structured
+//! decisions and nothing else, and for each one it asks every one of
+//! those agents at once, through the daemon:
+//!
+//! - **A structured decision agent** is sent the decision as a
+//!   message, watched, and its answer is read from its log: see
+//!   [`ask`].
+//! - **A voter** has the decision put in its queue in the
+//!   Objective-Superintelligence-Vote tool of the daemon it is on,
+//!   by one request on that tool's API, and is told so by a message,
+//!   watched; its vote comes back as that request's answer: see
+//!   [`voters`] and [`votes`].
+//!
+//! It then states, in one notification, every agent asked and whether
+//! its answer counted, and answers every question with the average of
+//! the answers that did, each weighed by its agent's weight: see
+//! [`run`] and [`average`]. The Vote tool is its one dependency,
+//! declared only where some voter is on this daemon: see
+//! [`dependency`] and [`register`].
 //!
 //! The program is an HTTP server on the container's loopback, at the
 //! port [`diverge_sdk::container_proxy::inside::port()`] names, and
@@ -17,21 +31,32 @@
 //! program's one argument, prints the JSON Schema of the arguments it
 //! takes, which is the `schema` of the image's `/.diverge/DIVERGE.md`
 //! frontmatter.
+//!
+//! # Nothing of the proxy's is counted on at the start
+//!
+//! The host injects the proxy at runtime, and it may not be up when
+//! the program starts. So the daemon is reached when a decision first
+//! needs it, and kept: see [`daemon`].
 
 mod arguments;
+mod ask;
 mod average;
+mod daemon;
 mod dependency;
 mod failure;
 mod outcome;
+mod permissions;
 mod register;
 mod run;
-mod tool;
+mod shuffle;
+mod voters;
+mod votes;
 
 use std::io::Write as _;
-
-use diverge_sdk::container_proxy::inside::Client;
+use std::sync::Arc;
 
 use crate::arguments::Arguments;
+use crate::daemon::Daemon;
 
 /// The program: the server, or — on `--schema` — the schema.
 ///
@@ -73,15 +98,16 @@ fn schema() {
 
 /// The server, for the container's life, bound on the loopback: the
 /// proxy is the only thing that dials it, and it is beside it. Every
-/// run shares one [`Client`], so the MCP session with the proxy is
-/// made once, when a run first needs it.
+/// run shares one [`Daemon`], so the connection to the daemon is made
+/// once, when a run first needs it, and made again only after it is
+/// found dead.
 async fn serve() {
-    let client = std::sync::Arc::new(Client::new());
+    let daemon = Arc::new(Daemon::default());
     let app = axum::Router::new()
         .route("/register", axum::routing::post(register::register))
         .route("/run", axum::routing::post(run::run))
         .route("/enqueue", axum::routing::post(run::enqueue))
-        .with_state(client);
+        .with_state(daemon);
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", diverge_sdk::container_proxy::inside::port())).await.expect("the port could not be bound");
     axum::serve(listener, app).await.expect("the server stopped unexpectedly");
 }
