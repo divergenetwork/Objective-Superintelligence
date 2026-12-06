@@ -99,10 +99,10 @@ oldest first.
 
 Every agent that declares the tool is served `get` and `vote`, and
 they work on its own queue, which its template and index name. The
-tool reads the caller from the daemon's attestation on every request,
-and nothing the request says of itself. A caller that is not an agent,
-such as a client over a connect, is listed the two, and each call
-fails: it has no queue.
+tool knows the caller from the daemon's attestation on every request,
+never from anything the request says of itself. Any other caller, such
+as a client, sees the two tools, but every call fails: it has no
+queue.
 
 ## `get`
 
@@ -221,7 +221,7 @@ through the tool's API, in one request: `POST /api`. Whoever holds
 
 | request | answer |
 |---|---|
-| `POST /api` with `{"voter": {"template": …, "index": …}, "content": […], "questions": […]}` | `400`, kind `body` or `questions`, if the body or the questions are not valid; `503`, kind `store`, if the tool's store failed before the decision was in the queue; `500`, kind `ended`, if the tool's own work ended before the decision was in the queue. Otherwise `200`, `application/json`, sent only once the decision is in the voter's queue. The body then waits: when the voter votes, it is `{"answers": {<question id>: <answer>}}`, and ends. It ends empty if no vote can come, because the tool failed to take the voter's vote. |
+| `POST /api` with `{"voter": {"template": …, "index": …}, "content": […], "questions": […]}` | `400`, kind `body` or `questions`, if the body or the questions are not valid; `503`, kind `store`, if the tool's store failed before the decision was in the queue; `500`, kind `ended`, if the tool failed unexpectedly before the decision was in the queue. Otherwise `200`, `application/json`, sent only once the decision is in the voter's queue. The body then waits: when the voter votes, it is `{"answers": {<question id>: <answer>}}`, and ends. It ends empty if no vote can come, because the tool failed to take the voter's vote. |
 
 Closing the request before the vote cancels it: the decision is taken
 out of the voter's queue, and a vote on it made after that is refused,
@@ -251,5 +251,5 @@ The image states it, and no declaration says otherwise:
 | `mode` | `lazy`: the tool runs while something uses it, and is stopped when nothing does |
 | `scope` | `template`: one tool for every agent that declares the same dependency |
 | `api` | `true`: it serves the API above |
-| `memory` | 256 MiB |
+| `memory` | 128 MiB |
 | `disk` | 256 MiB |

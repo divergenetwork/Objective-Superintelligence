@@ -41,9 +41,9 @@ Two container images, built from the two folders here:
      that same answer, `{"answers": {…}}`, which then ends. If the
      voter goes idle without voting, the agent drops the request, and
      dropping it is the cancellation: the tool takes the decision out
-     of the voter's queue, and the voter has failed. A voter whose
-     decision the tool refuses has failed too, and is not told; so has
-     one whose answer ends with no vote in it.
+     of the voter's queue, and the voter has failed. If the Vote tool
+     does not take the decision, or its answer ends with no vote in it,
+     the voter has failed too, and is not messaged.
 
    Nothing times a slow agent out: the decision is answered once every
    agent has answered or its run has ended.
@@ -155,9 +155,9 @@ another daemon, the agent declares no Vote tool on its own.
 
 ## Images
 
-The agent's image holds the Vote tool's digest, in
-`Objective-Superintelligence/vote-image.json`, and declares the tool
-from it. The Vote tool's image holds nothing of the agent, and takes no
+The agent's image holds the Vote tool's digest, `VOTE_DIGEST` in
+`Objective-Superintelligence/src/dependency.rs`, and declares the tool
+by it. The Vote tool's image holds nothing of the agent, and takes no
 argument. So the Vote tool is built and released first, and the agent
 second.
 
@@ -190,15 +190,11 @@ diverge run images build '{"provider": <provider identity>,
 # … {"built":{"digest":"sha256:…","bytes":…}}
 ```
 
-Put that digest in `Objective-Superintelligence/vote-image.json`,
-which is compiled into the agent, and build the agent the same way
-with `"path": ["Objective-Superintelligence"]`. The agent's digest is
+Put that digest in `VOTE_DIGEST`, in
+`Objective-Superintelligence/src/dependency.rs`, and build the agent
+the same way with `"path": ["Objective-Superintelligence"]`. The agent's digest is
 what an agent template names as its image, and the Vote tool's is what
 each of its voters declares.
-
-As committed, `Objective-Superintelligence/vote-image.json` holds a
-digest of zeros, since no Vote tool is released yet. Until it is set,
-an agent built with it declares a Vote tool image no registry holds.
 
 ## Releasing
 
@@ -231,17 +227,11 @@ released first, because the agent holds the Vote tool's digest:
 
 1. Run **release vote**. Its summary states the Vote tool image's
    digest.
-2. Put that digest in `Objective-Superintelligence/vote-image.json`,
-   and commit:
-
-   ```json
-   {
-     "digest": "sha256:…"
-   }
-   ```
-
-   Where the Vote tool is published is in the agent's code, which
-   names `registry.diverge.network/diverge/objective-superintelligence-vote`
+2. Put that digest in `VOTE_DIGEST`, in
+   `Objective-Superintelligence/src/dependency.rs`, and in the
+   declaration the agent's own `DIVERGE.md` shows, and commit. Where
+   the Vote tool is published is in the agent's code, which names
+   `registry.diverge.network/diverge/objective-superintelligence-vote`
    beside the digest when it declares the tool.
 
 3. Run **release agent**. Its summary states the agent image's digest,

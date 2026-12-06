@@ -175,10 +175,10 @@ An agent of either kind on another daemon carries `relay`: the route to
 that daemon, as every daemon request's `relay` is. The first id is this
 daemon's record of a remote daemon (`daemons list`), and each id after
 it is the record the daemon before it keeps of the next. `template` and
-`index` are then the agent's on the daemon the route ends at. One on
-this daemon has no `relay`: an empty one, or `null`, is refused, so
-that one list of agents is one template. "Agents on another daemon"
-below says what such an agent needs.
+`index` are then the agent's on the daemon the route ends at. An agent
+on this daemon has no `relay`; an empty `relay`, or `null`, is
+refused. "Agents on another daemon" below says what such an agent
+needs.
 
 ## What it does with a decision
 
@@ -282,9 +282,8 @@ declares the tool as its one dependency:
 
 With no voter on this daemon, it declares no dependency.
 
-The Vote tool's digest is fixed in this image: it is the one in
-`Objective-Superintelligence/vote-image.json`, in the source this image
-was released from. The declaration adds nothing to the memory and the
+The Vote tool's digest is fixed in this image: it is the one in the
+declaration above. The declaration adds nothing to the memory and the
 disk the tool's image says it needs, and names no provider, no mount
 and nothing exposed. How the tool is kept is the tool image's own to
 say: lazy, and one tool for every agent that declares this same
