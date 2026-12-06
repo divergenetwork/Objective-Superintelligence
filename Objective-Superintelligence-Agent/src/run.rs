@@ -1,12 +1,15 @@
-//! `POST /run` and `POST /enqueue`: one decision, and no chat.
+//! `POST /run` and `POST /enqueue`: one decision, no chat, and no run
+//! of its own.
 //!
 //! The rules:
 //!
 //! 1. A chat run is `400`: the agent's image declares no chat, so the
 //!    daemon never sends one, and the program takes none. An enqueue
 //!    is chat by definition, and is `400` the same.
-//! 2. A decision before the registration is `409`, `unregistered`.
-//! 3. Otherwise the run is `200`, server-sent events, each chunk one
+//! 2. A run of the agent's own is `400`, `autonomous`: the program
+//!    never asks for one, so the proxy never sends one.
+//! 3. A decision before the registration is `409`, `unregistered`.
+//! 4. Otherwise the run is `200`, server-sent events, each chunk one
 //!    event's data:
 //!    1. the decision, echoed as it was handed over, under its key —
 //!       first, before anything is asked of anyone, so the daemon
@@ -14,11 +17,11 @@
 //!    2. the answers, one `structured_decisions_response`: every
 //!       question's weighted average, as [`average`] states it;
 //!    3. the end of the stream.
-//! 4. A decision that cannot be answered — the tool unreachable or
+//! 5. A decision that cannot be answered — the tool unreachable or
 //!    failed, or no agent with an answer that fits — has, in place of
-//!    step 3.2, one fatal notification saying why. No answer is made
+//!    step 4.2, one fatal notification saying why. No answer is made
 //!    up.
-//! 5. Nothing is timed: the run lasts as long as the agents asked
+//! 6. Nothing is timed: the run lasts as long as the agents asked
 //!    take. A comment goes out on the stream when it is quiet, so the
 //!    connection is never idle for long; the proxy reads only data.
 
@@ -50,17 +53,23 @@ fn no_chat() -> Refusal {
     (StatusCode::BAD_REQUEST, Json(json!({ "kind": "content", "error": "this agent takes structured decisions only, and no chat" })))
 }
 
-/// Rules 1 to 5.
+/// What a run of the agent's own is refused with: rule 2.
+fn no_autonomous() -> Refusal {
+    (StatusCode::BAD_REQUEST, Json(json!({ "kind": "autonomous", "error": "this agent never asks for a run of its own" })))
+}
+
+/// Rules 1 to 6.
 pub async fn run(State(client): State<Arc<Client>>, Json(request): Json<run::request::Request>) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, Refusal> {
     let decision = match request {
         run::request::Request::StructuredDecisions(decision) => decision,
         run::request::Request::Chat { .. } => return Err(no_chat()),
+        run::request::Request::Autonomous => return Err(no_autonomous()),
     };
     let Some(registered) = register::registered() else {
         return Err((StatusCode::CONFLICT, Json(json!({ "kind": "unregistered", "error": "the agent is not registered" }))));
     };
     let events = async_stream::stream! {
-        // Rule 3.1.
+        // Rule 4.1.
         let echo = AgenticLoopChunk::UserStructuredDecisions(UserStructuredDecisionsChunk {
             r#type: Default::default(),
             decision: decision.clone(),
@@ -69,7 +78,7 @@ pub async fn run(State(client): State<Arc<Client>>, Json(request): Json<run::req
         if let Some(event) = event(&echo) {
             yield Ok(event);
         }
-        // Rules 3.2 and 4.
+        // Rules 4.2 and 5.
         let last = match decide(&client, &decision, &registered.agents, &registered.weights).await {
             Ok(decisions) => AgenticLoopChunk::StructuredDecisionsResponse(decisions),
             Err(failure) => AgenticLoopChunk::Notification(NotificationChunk {
