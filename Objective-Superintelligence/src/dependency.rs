@@ -24,11 +24,11 @@ const REPOSITORY: &str = "diverge/objective-superintelligence-vote";
 /// The Vote tool: the template the agent declares it by, and the name
 /// its API requests reach it by.
 pub struct Vote {
-    /// The dependency, as the registration declares it.
+    /// The tool's template, as the registration declares it.
     pub template: Template,
     /// The tool, as the daemon's requests name it: the template's id,
-    /// shared by every agent that declares the template.
-    pub reference: reference::Dependency,
+    /// shared by every agent that has the template.
+    pub reference: reference::Tool,
 }
 
 /// The Vote tool, of [`VOTE_DIGEST`]: its template and its
@@ -40,7 +40,7 @@ pub struct Vote {
 ///    the disk its image says it needs, and names no provider, no
 ///    mount and nothing exposed. How the tool is kept running and how
 ///    far it is shared are its image's own to say: lazy, and one tool
-///    for every agent that declares this same template.
+///    for every agent that has this same template.
 /// 2. **The image is named with where its release is published**,
 ///    [`REGISTRY`] and [`REPOSITORY`], so that any provider that pulls
 ///    from Diverge's registry fetches it by its digest, and no host
@@ -52,7 +52,7 @@ pub struct Vote {
 ///    template as it is hashed, its image's references absent. The
 ///    tool is of scope `template`, so it is the template's, and its
 ///    owner is [`reference::Owner::Template`].
-/// 4. **One id on every daemon.** A voter on another daemon declares
+/// 4. **One id on every daemon.** A voter on another daemon has
 ///    the same template there, member for member, so the same id
 ///    names the tool it votes through, and an API request relayed
 ///    there names it so.
@@ -83,7 +83,7 @@ pub fn vote() -> Result<Vote, String> {
     let id: String = Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect();
     Ok(Vote {
         template,
-        reference: reference::Dependency {
+        reference: reference::Tool {
             template: id,
             owner: reference::Owner::Template,
         },

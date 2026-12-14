@@ -21,7 +21,7 @@ pub struct Registered {
     pub weights: Vec<Decimal>,
     /// The Vote tool, as the daemon's API requests name it: on this
     /// daemon and on every other alike.
-    pub vote: reference::Dependency,
+    pub vote: reference::Tool,
 }
 
 /// The one registration, once it has happened.
@@ -38,17 +38,15 @@ pub fn registered() -> Option<&'static Registered> {
 ///    that carry a weight that is not greater than zero are `400`.
 /// 2. A second registration, whatever it carries, is `409`.
 /// 3. Otherwise `200`, declaring, all from the arguments:
-///    1. **the Vote tool as a dependency**, as
-///       [`vote`](dependency::vote) makes it, only where some voter
-///       has no `relay`: a voter on this daemon votes through this
-///       daemon's tool, and only a declaration puts it there. A voter
-///       on another daemon votes through the tool of that daemon,
-///       which it declares itself;
+///    1. **the Vote tool**, as [`vote`](dependency::vote) makes it,
+///       only where some voter has no `relay`: a voter on this daemon
+///       votes through this daemon's tool, and the declaration is what
+///       lets the agent reach it. A voter on another daemon votes
+///       through the tool of that daemon, which it has there;
 ///    2. **the permissions** of [`permissions`].
 ///
 /// The image the registration says the agent runs plays no part: the
-/// Vote tool takes no argument, and serves every agent that declares
-/// it.
+/// Vote tool takes no argument, and serves every agent that has it.
 pub async fn register(Json(request): Json<register::request::Request>) -> Result<(StatusCode, Json<Response>), (StatusCode, Json<Value>)> {
     // Rule 1.
     let refused = |error: String| (StatusCode::BAD_REQUEST, Json(json!({ "kind": "arguments", "error": error })));

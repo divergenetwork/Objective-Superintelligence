@@ -56,7 +56,7 @@ pub const MESSAGE: &str = "<Objective-Superintelligence>\nYou have a new structu
 ///
 /// Nothing is timed: the wait ends by itself when the vote comes or
 /// the voter's run ends, and nothing is tried again.
-pub async fn poll(daemon: &Daemon, handle: &Handle, tool: &reference::Dependency, voter: &Agent, content: &[ContentBlock], questions: &[Question]) -> Outcome {
+pub async fn poll(daemon: &Daemon, handle: &Handle, tool: &reference::Tool, voter: &Agent, content: &[ContentBlock], questions: &[Question]) -> Outcome {
     // Rule 1.
     let Some(answer) = votes::post(daemon, handle, tool, voter, content, questions).await else {
         return Outcome::Failure;

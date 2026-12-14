@@ -8,7 +8,7 @@
 //! Telling the voter that a decision waits is the agent's work, not
 //! the tool's.
 //!
-//! Every agent that declares the tool is served two tools over MCP,
+//! Every agent that has the tool is served two tools over MCP,
 //! on its own queue, which its template and index name as the daemon
 //! attests them: `get`, the next decision in its queue, and `vote`,
 //! its vote on one. See [`caller`].

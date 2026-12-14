@@ -14,7 +14,7 @@ use rmcp::service::RequestContext;
 ///    from anything the request says of itself.
 /// 2. **Every agent is served, with its key**: its template and index,
 ///    which name its queue. Its image plays no part: every agent that
-///    declares the tool has a queue in it.
+///    has the tool has a queue in it.
 /// 3. **Everyone else has no key**: a client over a connect, a tool,
 ///    and a request with no attestation or one that does not read as a
 ///    caller. It is listed `get` and `vote` all the same, and each call

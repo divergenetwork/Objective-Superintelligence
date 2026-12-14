@@ -1,6 +1,6 @@
 //! What the agent asks of the daemon, declared at its registration.
 
-use diverge_sdk::shared::permission::{Grant, Reach, agents, daemons, dependency_tools};
+use diverge_sdk::shared::permission::{Grant, Reach, agents, daemons, tools};
 
 use crate::arguments::Agent;
 
@@ -27,9 +27,9 @@ use crate::arguments::Agent;
 ///    grant covers both kinds of request sent that way: the messages,
 ///    and a voter's requests on the Vote tool's API there.
 /// 4. **The Vote tool on this daemon is reached by `api`**, over
-///    dependency tools, within `attached`: the tools the agent's
-///    registration declared, which is that one. It is declared only
-///    with the tool.
+///    tools, within `attached`: the tools the agent has, which is the
+///    one its registration declared. It is declared only with the
+///    tool.
 /// 5. **A grant with nothing in it is left out**: no agent on this
 ///    daemon, no agent on another, no Vote tool declared.
 pub fn permissions(agents: &[Agent], declared: bool) -> Vec<Grant> {
@@ -73,9 +73,9 @@ pub fn permissions(agents: &[Agent], declared: bool) -> Vec<Grant> {
     }
     // Rule 4.
     if declared {
-        grants.push(Grant::DependencyTools(dependency_tools::Permission::Over {
-            actions: vec![dependency_tools::Over::Api],
-            within: dependency_tools::Within::Attached,
+        grants.push(Grant::Tools(tools::Permission::Over {
+            actions: vec![tools::Over::Api],
+            within: tools::Within::Attached,
         }));
     }
     grants

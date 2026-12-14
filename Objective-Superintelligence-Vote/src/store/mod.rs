@@ -17,7 +17,7 @@ use crate::failure::Failure;
 /// The pool, made on the first use that needs the database, with the
 /// table ensured and emptied. The database is the tool's compartment
 /// of the scope `template`, as its owner: the tool is one container
-/// for every agent that declares its template, and runs for no one
+/// for every agent that has its template, and runs for no one
 /// agent, so it has no compartment of the scope `instance`, and its
 /// template's is its alone. A failure leaves nothing behind, so the
 /// next use tries again.

@@ -8,8 +8,8 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
 
-/// The arguments the agent is made with: the agents every decision is
-/// put to, each with the weight its answer is averaged by.
+/// The agents every decision is put to, each with the weight its
+/// answer counts by.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Arguments {
@@ -18,32 +18,22 @@ pub struct Arguments {
     pub agents: Vec<Agent>,
 }
 
-/// One agent asked, of one of two kinds. Internally tagged by `type`,
-/// snake case: `"structured_decision"` or `"voter"`. Each kind takes
-/// its own members and no other.
-///
-/// Either kind is named by the template it was made from and its
-/// index among the agents made from that template, which together
-/// name it once and for all on the daemon that holds it, and carries
-/// the weight its answer is averaged by.
+/// One agent asked. `type` says how it is asked: `structured_decision`
+/// or `voter`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Agent {
-    /// An agent that takes structured decisions: the decision is sent
-    /// to it as a message, and its answer is read from its log. It may
-    /// be on another daemon.
+    /// An agent that answers structured decisions itself. The decision
+    /// is sent to it as it came.
     StructuredDecision {
-        /// The agent's template, by id.
+        /// The agent's template id.
         template: String,
-        /// The agent's index among the agents made from that template.
+        /// The agent's index.
         index: u64,
-        /// The daemon the agent is on, where it is not this one: the
-        /// route to it, as a request's `relay` is. The first ID is
-        /// this daemon's record of a remote daemon, and each ID after
-        /// it is the record the daemon before it keeps of the next;
-        /// the agent is on the daemon the route ends at, and
-        /// `template` and `index` are that daemon's. Left out for an
-        /// agent on this daemon; never empty.
+        /// Only for an agent on another daemon: the route to that
+        /// daemon, written as a request's `relay` is. `template` and
+        /// `index` are then the agent's on that daemon. Leave it out
+        /// for an agent on this daemon.
         #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "route")]
         #[schemars(with = "Vec<DaemonId>", length(min = 1))]
         relay: Option<Vec<DaemonId>>,
@@ -53,22 +43,19 @@ pub enum Agent {
         #[schemars(extend("exclusiveMinimum" = 0))]
         weight: f64,
     },
-    /// An agent that votes: it declares Objective-Superintelligence-Vote
-    /// itself, is told that a decision waits in its queue there, reads
-    /// it with `get` and answers it with `vote`. It may be on another
-    /// daemon, and votes through the Vote tool of the daemon it is on.
+    /// An agent that votes with the Objective-Superintelligence-Vote
+    /// tool, which it must have. It is told that a decision is waiting,
+    /// reads it with the tool's `get` and answers it with `vote`. It
+    /// needs no support for structured decisions.
     Voter {
-        /// The agent's template, by id.
+        /// The agent's template id.
         template: String,
-        /// The agent's index among the agents made from that template.
+        /// The agent's index.
         index: u64,
-        /// The daemon the agent is on, where it is not this one: the
-        /// route to it, as a request's `relay` is. The first ID is
-        /// this daemon's record of a remote daemon, and each ID after
-        /// it is the record the daemon before it keeps of the next;
-        /// the agent is on the daemon the route ends at, and
-        /// `template` and `index` are that daemon's. Left out for an
-        /// agent on this daemon; never empty.
+        /// Only for an agent on another daemon: the route to that
+        /// daemon, written as a request's `relay` is. `template` and
+        /// `index` are then the agent's on that daemon. Leave it out
+        /// for an agent on this daemon.
         #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "route")]
         #[schemars(with = "Vec<DaemonId>", length(min = 1))]
         relay: Option<Vec<DaemonId>>,

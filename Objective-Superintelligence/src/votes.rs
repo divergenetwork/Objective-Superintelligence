@@ -1,7 +1,7 @@
 //! The Vote tool's API, as the agent asks it.
 //!
 //! One request, `POST` [`PREFIX`], the API's root path itself, on the
-//! daemon's `dependency_tools api`, which carries it to the Vote tool's
+//! daemon's `tools api`, which carries it to the Vote tool's
 //! program and its answer back. The rules:
 //!
 //! 1. **[`post`] is `POST` [`PREFIX`]**, that path exactly, with the
@@ -27,7 +27,7 @@
 //!    the tool by its template's id, which is one on every daemon, and
 //!    carries the voter's `relay`: none for a voter on this daemon,
 //!    and for one on another the route to it, so that the daemon the
-//!    route ends at serves it, from the tool the voter declared there.
+//!    route ends at serves it, from the tool the voter has there.
 //! 6. **What did not reach the tool is said as nothing.** A request
 //!    that could not be opened, whose body could not be written, that
 //!    the daemon refused (no such tool, forbidden, no API, its error),
@@ -51,9 +51,9 @@
 
 use diverge_sdk::CHUNK_SIZE;
 use diverge_sdk::daemon::client::StreamError;
-use diverge_sdk::daemon::endpoints::dependency_tools::api;
-use diverge_sdk::daemon::endpoints::dependency_tools::api::client::execute::{Api, ExecuteStream};
-use diverge_sdk::daemon::endpoints::dependency_tools::api::server::response::Frame;
+use diverge_sdk::daemon::endpoints::tools::api;
+use diverge_sdk::daemon::endpoints::tools::api::client::execute::{Api, ExecuteStream};
+use diverge_sdk::daemon::endpoints::tools::api::server::response::Frame;
 use diverge_sdk::daemon::reference;
 use diverge_sdk::shared::containers::api::request::{Head, PREFIX};
 use diverge_sdk::shared::containers::structured_decisions::{Answer, Question};
@@ -81,7 +81,7 @@ struct Voted {
 /// `tool`, reached by rule 5, and the answer, its head in, its body
 /// still to be read; none where it got no `200`, by rule 6, and the
 /// connection forgotten where it was found dead, by rule 7.
-pub async fn post(daemon: &Daemon, handle: &Handle, tool: &reference::Dependency, voter: &Agent, content: &[ContentBlock], questions: &[Question]) -> Option<ExecuteStream> {
+pub async fn post(daemon: &Daemon, handle: &Handle, tool: &reference::Tool, voter: &Agent, content: &[ContentBlock], questions: &[Question]) -> Option<ExecuteStream> {
     let body = json!({
         "voter": { "template": voter.template(), "index": voter.index() },
         "content": content,
@@ -89,7 +89,7 @@ pub async fn post(daemon: &Daemon, handle: &Handle, tool: &reference::Dependency
     })
     .to_string();
     let request = api::client::request::Frame {
-        dependency: tool.clone(),
+        tool: tool.clone(),
         head: Head {
             method: "POST".to_owned(),
             path: PREFIX.to_owned(),
