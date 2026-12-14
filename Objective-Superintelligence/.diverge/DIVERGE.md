@@ -6,7 +6,7 @@
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "Arguments",
-    "description": "The arguments the agent is made with: the agents every decision is\nput to, each with the weight its answer is averaged by.",
+    "description": "The agents every decision is put to, each with the weight its\nanswer counts by.",
     "type": "object",
     "properties": {
       "agents": {
@@ -24,10 +24,10 @@
     ],
     "$defs": {
       "Agent": {
-        "description": "One agent asked, of one of two kinds. Internally tagged by `type`,\nsnake case: `\"structured_decision\"` or `\"voter\"`. Each kind takes\nits own members and no other.\n\nEither kind is named by the template it was made from and its\nindex among the agents made from that template, which together\nname it once and for all on the daemon that holds it, and carries\nthe weight its answer is averaged by.",
+        "description": "One agent asked. `type` says how it is asked: `structured_decision`\nor `voter`.",
         "oneOf": [
           {
-            "description": "An agent that takes structured decisions: the decision is sent\nto it as a message, and its answer is read from its log. It may\nbe on another daemon.",
+            "description": "An agent that answers structured decisions itself. The decision\nis sent to it as it came.",
             "type": "object",
             "properties": {
               "type": {
@@ -35,17 +35,17 @@
                 "const": "structured_decision"
               },
               "template": {
-                "description": "The agent's template, by id.",
+                "description": "The agent's template id.",
                 "type": "string"
               },
               "index": {
-                "description": "The agent's index among the agents made from that template.",
+                "description": "The agent's index.",
                 "type": "integer",
                 "format": "uint64",
                 "minimum": 0
               },
               "relay": {
-                "description": "The daemon the agent is on, where it is not this one: the\nroute to it, as a request's `relay` is. The first ID is\nthis daemon's record of a remote daemon, and each ID after\nit is the record the daemon before it keeps of the next;\nthe agent is on the daemon the route ends at, and\n`template` and `index` are that daemon's. Left out for an\nagent on this daemon; never empty.",
+                "description": "Only for an agent on another daemon: the route to that\ndaemon, written as a request's `relay` is. `template` and\n`index` are then the agent's on that daemon. Leave it out\nfor an agent on this daemon.",
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/DaemonId"
@@ -68,7 +68,7 @@
             ]
           },
           {
-            "description": "An agent that votes: it declares Objective-Superintelligence-Vote\nitself, is told that a decision waits in its queue there, reads\nit with `get` and answers it with `vote`. It may be on another\ndaemon, and votes through the Vote tool of the daemon it is on.",
+            "description": "An agent that votes with the Objective-Superintelligence-Vote\ntool, which it must have. It is told that a decision is waiting,\nreads it with the tool's `get` and answers it with `vote`. It\nneeds no support for structured decisions.",
             "type": "object",
             "properties": {
               "type": {
@@ -76,17 +76,17 @@
                 "const": "voter"
               },
               "template": {
-                "description": "The agent's template, by id.",
+                "description": "The agent's template id.",
                 "type": "string"
               },
               "index": {
-                "description": "The agent's index among the agents made from that template.",
+                "description": "The agent's index.",
                 "type": "integer",
                 "format": "uint64",
                 "minimum": 0
               },
               "relay": {
-                "description": "The daemon the agent is on, where it is not this one: the\nroute to it, as a request's `relay` is. The first ID is\nthis daemon's record of a remote daemon, and each ID after\nit is the record the daemon before it keeps of the next;\nthe agent is on the daemon the route ends at, and\n`template` and `index` are that daemon's. Left out for an\nagent on this daemon; never empty.",
+                "description": "Only for an agent on another daemon: the route to that\ndaemon, written as a request's `relay` is. `template` and\n`index` are then the agent's on that daemon. Leave it out\nfor an agent on this daemon.",
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/DaemonId"
@@ -111,9 +111,9 @@
         ]
       },
       "DaemonId": {
+        "description": "A remote daemon's record, by the hash of what it reaches and as whom: base62, the shortest form.",
         "type": "string",
-        "pattern": "^[0-9A-Za-z]{1,11}$",
-        "description": "A remote daemon's record, by the hash of what it reaches and as whom: base62, the shortest form."
+        "pattern": "^[0-9A-Za-z]{1,11}$"
       }
     }
   },
@@ -142,197 +142,199 @@
 ---
 # Objective-Superintelligence
 
-Answers a structured decision with the weighted average of other
-agents' answers. It takes structured decisions only: it has no chat.
+Answers a structured decision by putting it to other agents and
+averaging what they say, each weighed by a weight you give it. It takes
+structured decisions only: it has no chat.
 
-Source: [github.com/divergenetwork/Objective-Superintelligence](https://github.com/divergenetwork/Objective-Superintelligence), in the folder [`Objective-Superintelligence`](https://github.com/divergenetwork/Objective-Superintelligence/tree/main/Objective-Superintelligence).
+## Before you start
 
-## Arguments
+The agents it asks must already exist. Each is asked in one of two
+ways, and you say which:
+
+| `type` | which agents | how it is asked |
+|---|---|---|
+| `structured_decision` | one whose image takes structured decisions | it is sent the decision as it came |
+| `voter` | any agent that takes chat messages and calls tools | it reads the decision and votes with the Vote tool, which you give it |
+
+## Setting it up
+
+### 1. Give each voter the Vote tool
+
+Skip this with no voters. Make the tool's template once:
+
+```bash
+diverge run tools templates create '{
+  "image": {"digest": "sha256:0fe27d6ffa164291dadb421521099a074d8e7e426af3553c896cd63dce397a07",
+            "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-vote"}]},
+  "extra_memory": 0,
+  "extra_disk": 0,
+  "arguments": {}
+}'
+# {"created":"<tool template id>"}
+```
+
+Then give it to each voter:
+
+```bash
+diverge run agents edit '{"agent":{"name":"<voter>"},"patch":[{"op":"add","path":"/tools/<tool template id>","value":{}}]}'
+```
+
+- **Copy the template as it is, and add nothing.** The agent and its
+  voters share one Vote tool, and they share it only when the template
+  is the same. A voter given another digest, extra memory or disk, or
+  a mount finds nothing to vote on.
+- **Only the voters are given the tool.** The agent takes it for
+  itself.
+
+### 2. Write the arguments
 
 ```json
 {"agents": [
-  {"type": "structured_decision", "template": "<agent template id>", "index": 1, "weight": 3},
-  {"type": "structured_decision", "template": "<agent template id>", "index": 1, "weight": 1, "relay": ["<daemon id>"]},
-  {"type": "voter", "template": "<agent template id>", "index": 2, "weight": 1},
-  {"type": "voter", "template": "<agent template id>", "index": 3, "weight": 2, "relay": ["<daemon id>"]}
+  {"type": "structured_decision", "template": "<agent template id>", "index": 0, "weight": 3},
+  {"type": "voter", "template": "<agent template id>", "index": 0, "weight": 1},
+  {"type": "voter", "template": "<agent template id>", "index": 1, "weight": 1}
 ]}
 ```
 
-The agents asked, each by its template and index, each with a `weight`
-greater than zero. At least one. Only the proportions of the weights
-matter. Each is of one of two kinds, named by `type`:
+| member | what it is |
+|---|---|
+| `type` | `structured_decision` or `voter`, as above |
+| `template`, `index` | which agent. `diverge run agents list` shows both for every agent |
+| `weight` | how much its answer counts: a number greater than zero. Only the proportions matter: 1 and 3 count as 0.25 and 0.75 do |
+| `relay` | only for an agent on another daemon: see "Agents on another daemon" |
 
-- **`structured_decision`**: an agent that takes structured decisions.
-  The decision is sent to it as it came.
-- **`voter`**: any agent that declares the
-  Objective-Superintelligence-Vote tool itself, as "The Vote tool"
-  below says. It is told that a decision waits in its queue, reads it
-  with the tool's `get`, and answers with the tool's `vote`: one pick
-  per question, counted as probability 1 for what it picked. It needs
-  no support for structured decisions.
+List at least one agent.
 
-An agent of either kind on another daemon carries `relay`: the route to
-that daemon, as every daemon request's `relay` is. The first id is this
-daemon's record of a remote daemon (`daemons list`), and each id after
-it is the record the daemon before it keeps of the next. `template` and
-`index` are then the agent's on the daemon the route ends at. An agent
-on this daemon has no `relay`; an empty `relay`, or `null`, is
-refused. "Agents on another daemon" below says what such an agent
-needs.
+### 3. Make the agent
 
-## What it does with a decision
-
-1. Echoes the decision.
-2. Asks every agent at once:
-   - A structured decision agent is sent the decision as a message,
-     and its answer is read as it gives it.
-   - A voter has the decision put in its queue in the Vote tool of the
-     daemon it is on, and, once it is there, is sent this chat message,
-     word for word:
-
-     ```
-     <Objective-Superintelligence>
-     You have a new structured decision in the queue.
-     </Objective-Superintelligence>
-     ```
-
-     Its vote is waited for as long as it works on that message, and
-     the moment the vote is in, the wait ends. If it goes idle without
-     voting, or the message could not be sent, it has failed, and the
-     decision is taken out of its queue. If the Vote tool does not take
-     the decision, the voter is not told, and has failed.
-
-   Nothing times a slow agent out: the decision is answered once every
-   agent has answered or its run has ended.
-3. Sends one notification listing every agent asked and whether its
-   answer counted: see "The notification".
-4. Leaves out every agent that failed, and every agent whose answers do
-   not fit the questions (a question unanswered, an answer of the wrong
-   type, options or levels that do not match the question's).
-5. Answers each question with the average over the agents left, each
-   weighed by its weight, the weights of those left re-normalised:
-   - `noul`: the average `noul`;
-   - `choice`: the average probability of each option;
-   - `score`: the average probability of each level.
-
-   It names no winning option and states no score. The daemon computes
-   both from the averaged probabilities as it logs the answer: `choice`
-   is the option with the highest probability (the alphabetically first
-   on a tie), and `score` is the sum of each level's probability times
-   its position, the first level counting 0.
-6. If no agent is left, the run ends with a fatal notification, after
-   the list, and no answer.
-
-Each agent is shown a `choice` question's options in a random order of
-its own, drawn for that agent and that question, so that no option is
-favoured for being first; a voter is shown them so by `get`. The answers
-are by option `value`, so they read the same whatever the order. A
-`score` question's `levels` are never reordered: list them lowest
-first.
-
-## The notification
-
-Before the answer, every run sends one notification, which is not
-fatal. Its message is a JSON array with one entry per agent, in the
-order of `agents`, and nothing around it:
-
-```json
-[{"type": "structured_decision", "template": "<agent template id>", "index": 1, "succeeded": true},
- {"type": "voter", "template": "<agent template id>", "index": 2, "relay": ["<daemon id>"], "succeeded": false}]
+```bash
+diverge run agents templates create '{
+  "image": {"digest": "sha256:<this image's digest>",
+            "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence"}]},
+  "extra_memory": 0,
+  "extra_disk": 0,
+  "arguments": {"agents": [ … ]}
+}'
+# {"created":"<agent template id>"}
+diverge run agents create '{"template":"<agent template id>","name":"<name>"}'
 ```
 
-- `type`, `template`, `index` and `relay` are the agent's, as `agents`
-  lists it. `relay` is there only for an agent that has one. The weight
-  is not repeated.
-- `succeeded` is `true` when the agent's answer counted in the average:
-  it answered, and its answer fits every question. It is `false` when
-  the agent refused the decision, could not be reached, its route could
-  not be taken, it went idle without answering or voting, or its answer
-  did not fit. Which of these is not said.
+To change who is asked, or a weight, make a new template and a new
+agent from it.
 
-If no agent succeeded, the fatal notification follows the list, and
-there is no answer.
+## Using it
 
-## Modalities
+Send it a structured decision, as to any agent that takes them:
 
-Every modality is accepted, in the prompt, in the instructions and in
-the choices: the decision is passed on as it came. A structured
-decision agent that does not take a modality the decision uses refuses
-it, and is left out as a failure. So is one whose route could not be
-taken. A voter reads the decision as JSON, with each image, audio or
-file as a part of its own, inside the quoted string it belongs to.
-
-## The Vote tool
-
-The voters' queues are kept by the Objective-Superintelligence-Vote
-tool, an image of its own, published at
-`registry.diverge.network/diverge/objective-superintelligence-vote`. It
-takes no arguments.
-
-Where at least one voter is on this daemon (has no `relay`), the agent
-declares the tool as its one dependency:
-
-```json
-{"image": {"digest": "sha256:0fe27d6ffa164291dadb421521099a074d8e7e426af3553c896cd63dce397a07",
-           "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-vote"}]},
- "extra_memory": 0,
- "extra_disk": 0,
- "arguments": {}}
+```bash
+diverge run agents message '{"agent":{"name":"<name>"},"type":"structured_decisions","watch":true,
+  "content":[{"type":"text","text":"Review this pull request."}],
+  "questions":[
+    {"id":"verdict","type":"choice","instructions":[{"type":"text","text":"What should happen?"}],
+     "options":[{"value":"merge"},{"value":"revise"}]}
+  ]}'
 ```
 
-With no voter on this daemon, it declares no dependency.
+It asks every agent at once, and answers when all of them have
+answered or stopped. Two things come back, in this order:
 
-The Vote tool's digest is fixed in this image: it is the one in the
-declaration above. The declaration adds nothing to the memory and the
-disk the tool's image says it needs, and names no provider, no mount
-and nothing exposed. How the tool is kept is the tool image's own to
-say: lazy, and one tool for every agent that declares this same
-dependency.
+1. **A notification listing every agent asked**, in the order of your
+   arguments, and whether its answer counted:
 
-Every voter, on this daemon or another, declares that same dependency
-itself, member for member: the same image digest, no extra memory or
-disk, `"arguments": {}`, and no provider, mount or exposure. On a
-daemon, the tool is one for every agent that declares the same
-dependency, so only then is the voter's tool the one its decisions are
-queued in. `references` only says where the image is fetched from, and
-is no part of what makes two declarations the same. A voter that does
-not declare the tool, or declares it differently, fails every decision
-it is listed in.
+   ```json
+   [{"type": "structured_decision", "template": "<agent template id>", "index": 0, "succeeded": true},
+    {"type": "voter", "template": "<agent template id>", "index": 1, "succeeded": false}]
+   ```
 
-## Permissions
+2. **The answer**: for each question, the average of the answers that
+   counted, each weighed by its weight.
 
-Declared at registration, from the arguments. Each grant is left out
-when there is nothing for it:
+   | question | the answer is |
+   |---|---|
+   | `noul` | the average |
+   | `choice` | a probability for each option |
+   | `score` | a probability for each level |
 
-```json
-[
-  {"agents": {"actions": ["message"], "within": {"agents": [{"template": "<agent template id>", "index": 1}]}}},
-  {"daemons": {"actions": ["relay"], "within": {"ids": ["<daemon id>"]}}},
-  {"dependency_tools": {"actions": ["api"], "within": "attached"}}
-]
-```
+   The agent's log then shows the option with the highest probability,
+   and the score those probabilities give.
 
-- `message` over agents lists every agent on this daemon, of either
-  kind, once each: the structured decision agents asked, and the voters
-  told.
-- `relay` over remote daemons lists the first id of every `relay`, once
-  each. It covers everything sent to an agent on another daemon: the
-  messages, and a voter's requests to the Vote tool there. This daemon
-  judges only that the agent may relay to that first daemon.
-- `api` over dependency tools, within `attached`, reaches the Vote tool
-  the agent declares. It is declared only with the tool.
+What to know:
+
+- **Nothing is timed.** A slow agent holds the answer back for as long
+  as it takes.
+- **An agent's answer does not count** when it could not be reached,
+  refused the decision, stopped without answering or voting, or gave
+  answers that do not fit the questions. The others are averaged
+  without it. The notification does not say which of these it was: the
+  agent's own log does.
+- **If no answer counts, there is no answer**, and the run ends with an
+  error.
+- **A voter gives one pick for each question**, which counts as
+  probability 1 for what it picked.
+- **A voter is told of a decision by this chat message**, word for
+  word:
+
+  ```
+  <Objective-Superintelligence>
+  You have a new structured decision in the queue.
+  </Objective-Superintelligence>
+  ```
+
+- **Each agent sees a `choice` question's options in an order of its
+  own.** List a `score` question's levels lowest first: their order is
+  kept.
+- **A decision may carry images, audio and files.** An agent that does
+  not take one of them refuses the decision, and its answer does not
+  count.
+
+## What it is allowed to do
+
+It asks for exactly what reaching the agents you listed takes:
+
+- to message each agent you listed on this daemon;
+- to relay to each daemon a `relay` begins with;
+- to use the API of the Vote tool it has, when a voter is on this
+  daemon.
 
 ## Agents on another daemon
 
-A request to an agent with a `relay` is carried along the route, and
-the daemon the route ends at judges it as the account that the last
-record of the route names. On that daemon, that account needs:
+An agent on another daemon carries `relay`, the route to that daemon,
+written as in any request: the id of this daemon's record of it
+(`diverge run daemons list`), then, for a daemon beyond it, the ids on
+the way. `template` and `index` are then the agent's on that daemon.
 
-- for a structured decision agent, `message` over it;
-- for a voter, `message` over it, and `api` over the Vote tool there:
-  the dependency tool of the voter's own declaration.
+```json
+{"type": "voter", "template": "<agent template id>", "index": 2, "weight": 1, "relay": ["<daemon id>"]}
+```
 
-A voter there declares the same Vote tool as the one above, with
-`"arguments": {}`, so that its decisions are queued in the tool it
-reads them from. The Vote tool's template is then the same on both
-daemons, and so is its id.
+On that daemon:
+
+- **A voter is given the Vote tool there**, by step 1, run on that
+  daemon.
+- **The account this daemon connects as needs these grants**: to
+  message each agent listed, and, for voters, to use the Vote tool's
+  API.
+
+  ```json
+  {"agents": {"actions": ["message"], "within": {"agents": [{"template": "<agent template id>", "index": 2}]}}}
+  {"tools": {"actions": ["api"], "within": {"tools": [{"template": "<tool template id>", "owner": "template"}]}}}
+  ```
+
+## What it keeps
+
+Nothing. Every decision is put to the agents afresh.
+
+## If an agent's answer never counts
+
+| which agent | why | what to do |
+|---|---|---|
+| a `voter` | It does not have the Vote tool, or has it from another template | Step 1 again, exactly as written |
+| a `voter` | It ends its turn without voting | Read its log; change its prompt so that it acts on the message |
+| a `structured_decision` agent | Its image does not take structured decisions, or not the images, audio or files this one carries | List it as a `voter` instead, and give it the Vote tool |
+| one on another daemon | The account this daemon connects as lacks a grant there | Give it the two grants above |
+
+If the agent itself does not start, the error names what is wrong in
+its arguments: no agent listed, a weight that is not greater than zero,
+an empty `relay`, or a member it does not take.
+
+Source: [github.com/divergenetwork/Objective-Superintelligence](https://github.com/divergenetwork/Objective-Superintelligence), in the folder [`Objective-Superintelligence`](https://github.com/divergenetwork/Objective-Superintelligence/tree/main/Objective-Superintelligence).

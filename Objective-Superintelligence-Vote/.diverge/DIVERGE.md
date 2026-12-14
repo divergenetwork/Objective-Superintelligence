@@ -2,11 +2,11 @@
 {
   "type": "tool",
   "name": "Objective-Superintelligence-Vote",
-  "description": "Keeps each voter's queue of the structured decisions an Objective-Superintelligence agent puts to it, and takes its votes.",
+  "description": "Lets an agent vote on the structured decisions an Objective-Superintelligence agent puts to it.",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "Arguments",
-    "description": "The arguments the tool is made with: none. Any member is refused.\n\nThe tool is one for every agent that declares its image the same\nway, and it takes no argument, so every agent that declares it\nwith `{}` shares one tool, and one set of queues.",
+    "description": "The tool takes no arguments: `{}`. Any member is refused.",
     "type": "object",
     "additionalProperties": false
   },
@@ -19,237 +19,85 @@
 ---
 # Objective-Superintelligence-Vote
 
-The tool an Objective-Superintelligence agent's voters vote through.
-It keeps each voter's queue of the structured decisions the agent puts
-to it, and serves every agent that declares it two tools: `get`, to
-read the next decision in its queue, and `vote`, to answer it.
-
-Source: [github.com/divergenetwork/Objective-Superintelligence](https://github.com/divergenetwork/Objective-Superintelligence), in the folder [`Objective-Superintelligence-Vote`](https://github.com/divergenetwork/Objective-Superintelligence/tree/main/Objective-Superintelligence-Vote).
-
-## Arguments
-
-None:
-
-```json
-{}
-```
-
-Any member is refused.
-
-## Declaring it
-
-A voter is an ordinary agent whose program declares this tool as a
-dependency:
-
-```json
-{"image": {"digest": "sha256:<this image's digest>",
-           "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-vote"}]},
- "extra_memory": 0,
- "extra_disk": 0,
- "arguments": {}}
-```
-
-`references` says where the image is fetched from, so that a provider
-that does not hold it pulls it from Diverge's registry. It locates the
-image and does not identify it, and is no part of what makes two
-declarations the same.
-
-The tool is one for every agent that declares the same dependency, and
-a dependency is the same when every member of it is: the image's
-digest, the two extras, the arguments, and no provider, mount or
-exposure. The Objective-Superintelligence agent declares exactly this,
-so a voter that declares it reads the queue the agent's decisions are
-put in. A voter that declares anything else has another tool, with
-another queue, and no decision reaches it. An agent that does not
-declare the tool, or declares it differently, fails every decision it
-is put to as a voter. A voter needs no support for structured
+Lets an agent vote on the structured decisions an
+Objective-Superintelligence agent puts to it. Give it to every agent
+you list there as a `voter`. A voter can be any agent that takes chat
+messages and calls tools: it needs no support for structured
 decisions.
 
-A voter on another daemon than the agent's declares the tool the same
-way, on its own daemon. What the agent needs there is stated in the
-agent's own document.
+## Setting it up
 
-This document cannot state its own image's digest. The digest of each
-release, and the agent image that goes with it, are stated in the
-repository's README.
+The tool takes no arguments. Make its template once:
 
-## What a voter sees
-
-When the agent puts a decision to a voter:
-
-1. The decision is put in the voter's queue.
-2. The agent sends the voter this chat message, word for word:
-
-   ```
-   <Objective-Superintelligence>
-   You have a new structured decision in the queue.
-   </Objective-Superintelligence>
-   ```
-
-3. The voter calls `get`, then `vote`. The agent waits for the vote
-   for as long as the voter works on that message, and the moment the
-   vote is in, the wait ends.
-4. If the voter goes idle without voting, the decision is taken out of
-   its queue, and a vote on it made later is refused.
-
-A voter that has several decisions waiting reads them one by one,
-oldest first.
-
-## Who is served
-
-Every agent that declares the tool is served `get` and `vote`, and
-they work on its own queue, which its template and index name. The
-tool knows the caller from the daemon's attestation on every request,
-never from anything the request says of itself. Any other caller, such
-as a client, sees the two tools, but every call fails: it has no
-queue.
-
-## `get`
-
-No parameters. It takes the next decision out of the caller's queue,
-and returns it as one pretty JSON object, written across the parts of
-the result:
-
-```json
-{
-  "id": "0a1b2c3d",
-  "content": "…",
-  "questions": [
-    {
-      "type": "noul",
-      "id": "q1",
-      "instructions": "…"
-    },
-    {
-      "type": "choice",
-      "id": "q2",
-      "instructions": "…",
-      "options": [
-        {
-          "value": "red",
-          "description": "…"
-        }
-      ]
-    },
-    {
-      "type": "score",
-      "id": "q3",
-      "instructions": "…",
-      "levels": [
-        "…",
-        "…"
-      ]
-    }
-  ]
-}
+```bash
+diverge run tools templates create '{
+  "image": {"digest": "sha256:<digest>",
+            "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-vote"}]},
+  "extra_memory": 0,
+  "extra_disk": 0,
+  "arguments": {}
+}'
+# {"created":"<tool template id>"}
 ```
 
-- `id` is the decision's id in this voter's queue: eight hex digits.
-  `vote` takes it.
-- `content`, a question's `instructions`, an option's `description`
-  and each of a score's `levels` are lists of content blocks. Each is
-  written as one quoted string, and its blocks stand inside the quotes
-  as parts of their own, in order, as the decision carried them. A
-  text block's text is escaped as a JSON string's is; an image, audio
-  or a file is the part it was.
-- Everything around the blocks (keys, quotes, commas, brackets,
-  indentation) is text parts, before and after them.
-- An option with no description has no `description`.
-- A choice's `options` are in a random order, drawn for this voter, so
-  that no option is favoured for being first. A score's `levels` are in
-  order, the lowest first.
+Then give it to each agent that votes:
 
-So the parts for a question whose instructions are text, an image,
-then text are:
-
-| part | holds |
-|---|---|
-| text | `…"instructions": "` |
-| text | `Is this one better? Say \"yes\" or \"no\".` |
-| image | the image |
-| text | ` Ignore the border.` |
-| text | `"`, and the JSON after it |
-
-Read in order, the parts are valid JSON, with the image inside the
-quotes.
-
-- Each decision is returned once. The next call returns the one after
-  it. With nothing in the queue, the result is the text `null`.
-
-## `vote`
-
-| parameters | does |
-|---|---|
-| `id`, `answers` | votes on the decision `id` |
-
-```json
-{"id": "0a1b2c3d", "answers": [
-  {"type": "noul",   "id": "q1", "answer": "yes"},
-  {"type": "choice", "id": "q2", "option": "<option value>"},
-  {"type": "score",  "id": "q3", "level": 2}
-]}
+```bash
+diverge run agents edit '{"agent":{"name":"<voter>"},"patch":[{"op":"add","path":"/tools/<tool template id>","value":{}}]}'
 ```
 
-`answers` holds exactly one answer for every question of the decision,
-each of its question's type and naming it by `id`:
+- **Use the digest your Objective-Superintelligence agent names.** The
+  agent's own page states the digest of the Vote tool it works with.
+- **Copy the template as it is, and add nothing.** The agent and its
+  voters share one Vote tool, and they share it only when the template
+  is the same. A voter given another digest, extra memory or disk, or
+  a mount finds nothing to vote on.
+- **A voter on another daemon** is given the tool the same way, on its
+  own daemon.
 
-| question | answer | counted as |
+## What a voter does with it
+
+| tool, as the agent sees it | what it does |
+|---|---|
+| `objective-superintelligence-vote_get` | reads the next decision waiting for it |
+| `objective-superintelligence-vote_vote` | answers that decision, with one pick for each question |
+
+When a decision is put to a voter, the voter receives this chat
+message, word for word:
+
+```
+<Objective-Superintelligence>
+You have a new structured decision in the queue.
+</Objective-Superintelligence>
+```
+
+- **The voter votes in the same turn.** One that ends its turn without
+  voting is counted as not having answered.
+- **The tools tell the voter how to read a decision and how to
+  answer.** Its own prompt needs nothing about them, as long as it
+  does not tell the voter to ignore such a message.
+- **Each voter reads only the decisions put to it.**
+
+## What it is allowed to do
+
+Nothing: it asks the daemon for no permissions.
+
+It has an API, which the Objective-Superintelligence agent uses by
+itself to hand it decisions and collect the votes. There is nothing in
+it for you to call.
+
+## What it keeps
+
+Nothing lasting. A decision is held only while the agent waits for the
+vote. A vote still waited for when the daemon or the provider restarts
+is lost, and the voter is counted as not having answered.
+
+## If a voter's answer never counts
+
+| what you see | why | what to do |
 |---|---|---|
-| `noul` | `answer`: `"yes"` or `"no"` | the noul 1 or 0 |
-| `choice` | `option`: the `value` of one option | probability 1 for that option, 0 for the rest |
-| `score` | `level`: the number of one level, the first being 0 | probability 1 for that level, 0 for the rest |
+| The voter says it has no such tool | It was not given the Vote tool | Give it the tool, as above |
+| The voter reads its queue and finds it empty | Its Vote tool is not the agent's: the template differs | Make the template again, exactly as above, with the digest the agent's page names |
+| The voter replies in words and never votes | It ended its turn without calling `vote` | Read its log; change its prompt so that it acts on the message |
 
-One pick per question: a vote is never split or ranked.
-
-The result is `{}`: the vote is in, and on its way to the agent.
-Otherwise the call fails, and says why:
-
-- The vote does not answer the questions (one unanswered or answered
-  twice, an answer of the wrong type, an option or level the question
-  does not have). The decision stays open, and the vote can be made
-  again.
-- The caller has no open decision by that id. It was never the
-  caller's, the agent has stopped waiting for it, or the caller has
-  voted on it already. A decision is voted on once.
-
-## The API
-
-The Objective-Superintelligence agent puts decisions in voters' queues
-through the tool's API, in one request: `POST /api`. Whoever holds
-`api` over the tool may use it. Bodies are JSON; a refusal is
-`{"kind": …, "error": …}`.
-
-| request | answer |
-|---|---|
-| `POST /api` with `{"voter": {"template": …, "index": …}, "content": […], "questions": […]}` | `400`, kind `body` or `questions`, if the body or the questions are not valid; `503`, kind `store`, if the tool's store failed before the decision was in the queue; `500`, kind `ended`, if the tool failed unexpectedly before the decision was in the queue. Otherwise `200`, `application/json`, sent only once the decision is in the voter's queue. The body then waits: when the voter votes, it is `{"answers": {<question id>: <answer>}}`, and ends. It ends empty if no vote can come, because the tool failed to take the voter's vote. |
-
-Closing the request before the vote cancels it: the decision is taken
-out of the voter's queue, and a vote on it made after that is refused,
-as one on a decision that has closed. The decision's id is the tool's
-own: only the voter sees it, from `get`.
-
-## Permissions
-
-None. The tool asks the daemon for nothing.
-
-## State
-
-The voters' queues are kept in the tool's compartment of the scope
-`template`: the Postgres database the daemon gives every container
-made from one template. The tool is one container for every agent
-that declares it, so that compartment is its alone. A decision is
-there only while the agent waits for its vote. Whatever a previous run
-of the tool left is deleted when the tool first uses the compartment,
-and a vote in progress when the tool stops is lost.
-
-## How it is kept
-
-The image states it, and no declaration says otherwise:
-
-| | |
-|---|---|
-| `mode` | `lazy`: the tool runs while something uses it, and is stopped when nothing does |
-| `scope` | `template`: one tool for every agent that declares the same dependency |
-| `api` | `true`: it serves the API above |
-| `memory` | 128 MiB |
-| `disk` | 256 MiB |
+Source: [github.com/divergenetwork/Objective-Superintelligence](https://github.com/divergenetwork/Objective-Superintelligence), in the folder [`Objective-Superintelligence-Vote`](https://github.com/divergenetwork/Objective-Superintelligence/tree/main/Objective-Superintelligence-Vote).
