@@ -164,7 +164,7 @@ Skip this with no voters. Make the tool's template once:
 
 ```bash
 diverge run tools templates create '{
-  "image": {"digest": "sha256:0fe27d6ffa164291dadb421521099a074d8e7e426af3553c896cd63dce397a07",
+  "image": {"digest": "sha256:3f75e941fa891e41406c00ac04559f4eb4403807d0895576698584385b06cfd3",
             "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-vote"}]},
   "extra_memory": 0,
   "extra_disk": 0,
