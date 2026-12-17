@@ -18,7 +18,7 @@ path = "src/main.rs"
 # and the grants it declares, the daemon's `agents message` with its
 # watch, the Vote tool's API through the daemon, and the chunks a run
 # is made of.
-diverge-sdk = { version = "1.0.4" }
+diverge-sdk = { version = "1.0.6" }
 # The run as a generator of events.
 async-stream = { version = "0.3.6" }
 # The program's door: an HTTP server on the loopback the proxy dials,

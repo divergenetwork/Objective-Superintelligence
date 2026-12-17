@@ -17,7 +17,7 @@ path = "src/main.rs"
 # proxy beside it (registration, Postgres), the caller the daemon
 # attests on every MCP request, and a structured decision's questions
 # and answers.
-diverge-sdk = { version = "1.0.4" }
+diverge-sdk = { version = "1.0.6" }
 # The program's door: an HTTP server on the loopback the proxy dials,
 # `/register`, the MCP server at `/mcp`, and the API at `/api`.
 axum = { version = "0.8.9" }
