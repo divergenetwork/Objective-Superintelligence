@@ -26,7 +26,7 @@ async-stream = { version = "0.3.6" }
 axum = { version = "0.8.9" }
 # The content blocks a decision and a message are made of: the model
 # types alone, of the version the SDK's are written against.
-rmcp = { version = "3.11.0", default-features = false }
+rmcp = { version = "3.16.0", default-features = false }
 # `--schema` states the arguments'.
 schemars = { version = "1.2.3" }
 serde = { version = "1.0.229", features = ["derive"] }

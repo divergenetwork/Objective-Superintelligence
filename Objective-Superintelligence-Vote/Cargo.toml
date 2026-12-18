@@ -23,7 +23,7 @@ diverge-sdk = { version = "1.0.6" }
 axum = { version = "0.8.9" }
 # The MCP server, over Streamable HTTP; the same version the SDK's
 # content blocks are written against.
-rmcp = { version = "3.11.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
+rmcp = { version = "3.16.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 # The tool's parameters state their own JSON Schema; `--schema`
 # states the arguments'.
 schemars = { version = "1.2.3" }
