@@ -262,6 +262,8 @@ What to know:
 
 - **Nothing is timed.** A slow agent holds the answer back for as long
   as it takes.
+- **Decisions sent together are worked on together.** Each is answered
+  as soon as its own agents have answered, whatever order that is.
 - **An agent's answer does not count** when it could not be reached,
   refused the decision, stopped without answering or voting, or gave
   answers that do not fit the questions. The others are averaged
