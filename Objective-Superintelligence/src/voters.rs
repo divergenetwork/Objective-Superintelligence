@@ -71,7 +71,6 @@ pub async fn poll(daemon: &Daemon, handle: &Handle, tool: &reference::Tool, vote
         watch: Some(true),
         relay: voter.relay(),
         account: None,
-        
     };
     match message::client::execute::watch(handle, &request).await {
         Ok((stream, cancel)) => {

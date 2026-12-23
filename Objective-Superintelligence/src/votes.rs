@@ -96,7 +96,6 @@ pub async fn post(daemon: &Daemon, handle: &Handle, tool: &reference::Tool, vote
             headers: vec![("content-type".to_owned(), "application/json".to_owned()), ("content-length".to_owned(), body.len().to_string())],
         },
         relay: voter.relay(),
-        
     };
     let (mut answer, way) = match api::client::execute::execute(handle, &request).await {
         Ok(opened) => opened,

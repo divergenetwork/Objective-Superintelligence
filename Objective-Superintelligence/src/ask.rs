@@ -61,7 +61,6 @@ pub async fn ask(daemon: &Daemon, handle: &Handle, agent: &Agent, content: &[Con
         watch: Some(true),
         relay: agent.relay(),
         account: None,
-        
     };
     // The cancel is held to the end and never used: letting go of it
     // early must not be what ends the watch.
