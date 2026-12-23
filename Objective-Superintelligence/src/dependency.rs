@@ -1,6 +1,6 @@
 //! The Vote tool, as the agent declares it and as it names it.
 
-use diverge_sdk::daemon::reference;
+use diverge_sdk::civilization::reference;
 use diverge_sdk::shared::canonical;
 use diverge_sdk::shared::containers::dependencies::Template;
 use diverge_sdk::shared::containers::request::{Image, Reference};
@@ -26,7 +26,7 @@ const REPOSITORY: &str = "diverge/objective-superintelligence-vote";
 pub struct Vote {
     /// The tool's template, as the registration declares it.
     pub template: Template,
-    /// The tool, as the daemon's requests name it: the template's id,
+    /// The tool, as the civilization's requests name it: the template's id,
     /// shared by every agent that has the template.
     pub reference: reference::Tool,
 }
@@ -47,12 +47,12 @@ pub struct Vote {
 ///    has to hold it beforehand. The reference locates and does not
 ///    identify: a registry that does not hold that digest serves
 ///    nothing.
-/// 3. **The name is the template's id**, as the daemon makes it: the
+/// 3. **The name is the template's id**, as the civilization makes it: the
 ///    lowercase hexadecimal SHA-256 of the canonical bytes of the
 ///    template as it is hashed, its image's references absent. The
 ///    tool is of scope `template`, so it is the template's, and its
 ///    owner is [`reference::Owner::Template`].
-/// 4. **One id on every daemon.** A voter on another daemon has
+/// 4. **One id on every civilization.** A voter on another civilization has
 ///    the same template there, member for member, so the same id
 ///    names the tool it votes through, and an API request relayed
 ///    there names it so.

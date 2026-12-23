@@ -9,11 +9,11 @@
 //! the tool's.
 //!
 //! Every agent that has the tool is served two tools over MCP,
-//! on its own queue, which its template and index name as the daemon
+//! on its own queue, which its template and index name as the civilization
 //! attests them: `get`, the next decision in its queue, and `vote`,
 //! its vote on one. See [`caller`].
 //!
-//! The tool takes no argument, and asks the daemon for nothing: it
+//! The tool takes no argument, and asks the civilization for nothing: it
 //! keeps the queues, and is called.
 //!
 //! The program is an HTTP server on the container's loopback, at the

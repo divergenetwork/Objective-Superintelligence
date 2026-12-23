@@ -45,10 +45,10 @@
                 "minimum": 0
               },
               "relay": {
-                "description": "Only for an agent on another daemon: the route to that\ndaemon, written as a request's `relay` is. `template` and\n`index` are then the agent's on that daemon. Leave it out\nfor an agent on this daemon.",
+                "description": "Only for an agent on another civilization: the route to that\ncivilization, written as a request's `relay` is. `template` and\n`index` are then the agent's on that civilization. Leave it out\nfor an agent on this civilization.",
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/DaemonId"
+                  "$ref": "#/$defs/CivilizationId"
                 },
                 "minItems": 1
               },
@@ -86,10 +86,10 @@
                 "minimum": 0
               },
               "relay": {
-                "description": "Only for an agent on another daemon: the route to that\ndaemon, written as a request's `relay` is. `template` and\n`index` are then the agent's on that daemon. Leave it out\nfor an agent on this daemon.",
+                "description": "Only for an agent on another civilization: the route to that\ncivilization, written as a request's `relay` is. `template` and\n`index` are then the agent's on that civilization. Leave it out\nfor an agent on this civilization.",
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/DaemonId"
+                  "$ref": "#/$defs/CivilizationId"
                 },
                 "minItems": 1
               },
@@ -110,8 +110,8 @@
           }
         ]
       },
-      "DaemonId": {
-        "description": "A remote daemon's record, by the hash of what it reaches and as whom: base62, the shortest form.",
+      "CivilizationId": {
+        "description": "A remote civilization's record, by the hash of what it reaches and as whom: base62, the shortest form.",
         "type": "string",
         "pattern": "^[0-9A-Za-z]{1,11}$"
       }
@@ -201,7 +201,7 @@ diverge run agents edit '{"agent":{"name":"<voter>"},"patch":[{"op":"add","path"
 | `type` | `structured_decision` or `voter`, as above |
 | `template`, `index` | which agent. `diverge run agents list` shows both for every agent |
 | `weight` | how much its answer counts: a number greater than zero. Only the proportions matter: 1 and 3 count as 0.25 and 0.75 do |
-| `relay` | only for an agent on another daemon: see "Agents on another daemon" |
+| `relay` | only for an agent on another civilization: see "Agents on another civilization" |
 
 List at least one agent.
 
@@ -293,27 +293,27 @@ What to know:
 
 It asks for exactly what reaching the agents you listed takes:
 
-- to message each agent you listed on this daemon;
-- to relay to each daemon a `relay` begins with;
+- to message each agent you listed on this civilization;
+- to relay to each civilization a `relay` begins with;
 - to use the API of the Vote tool it has, when a voter is on this
-  daemon.
+  civilization.
 
-## Agents on another daemon
+## Agents on another civilization
 
-An agent on another daemon carries `relay`, the route to that daemon,
-written as in any request: the id of this daemon's record of it
-(`diverge run daemons list`), then, for a daemon beyond it, the ids on
-the way. `template` and `index` are then the agent's on that daemon.
+An agent on another civilization carries `relay`, the route to that civilization,
+written as in any request: the id of this civilization's record of it
+(`diverge run civilizations list`), then, for a civilization beyond it, the ids on
+the way. `template` and `index` are then the agent's on that civilization.
 
 ```json
-{"type": "voter", "template": "<agent template id>", "index": 2, "weight": 1, "relay": ["<daemon id>"]}
+{"type": "voter", "template": "<agent template id>", "index": 2, "weight": 1, "relay": ["<civilization id>"]}
 ```
 
-On that daemon:
+On that civilization:
 
 - **A voter is given the Vote tool there**, by step 1, run on that
-  daemon.
-- **The account this daemon connects as needs these grants**: to
+  civilization.
+- **The account this civilization connects as needs these grants**: to
   message each agent listed, and, for voters, to use the Vote tool's
   API.
 
@@ -333,7 +333,7 @@ Nothing. Every decision is put to the agents afresh.
 | a `voter` | It does not have the Vote tool, or has it from another template | Step 1 again, exactly as written |
 | a `voter` | It ends its turn without voting | Read its log; change its prompt so that it acts on the message |
 | a `structured_decision` agent | Its image does not take structured decisions, or not the images, audio or files this one carries | List it as a `voter` instead, and give it the Vote tool |
-| one on another daemon | The account this daemon connects as lacks a grant there | Give it the two grants above |
+| one on another civilization | The account this civilization connects as lacks a grant there | Give it the two grants above |
 
 If the agent itself does not start, the error names what is wrong in
 its arguments: no agent listed, a weight that is not greater than zero,

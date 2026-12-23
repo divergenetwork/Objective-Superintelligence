@@ -1,7 +1,7 @@
 //! The tool's API: a vote put in a voter's queue, and waited for.
 //!
 //! One request, `POST` [`PATH`], the API's root path itself, which the
-//! daemon carries to this program from whoever holds `api` over the
+//! civilization carries to this program from whoever holds `api` over the
 //! tool: the Objective-Superintelligence agent, for each voter it puts
 //! a decision to. See [`post`]. A vote is one entry in one voter's
 //! queue, named by its id: a random 32-bit number, which stays the
@@ -37,7 +37,7 @@
 //!    pool's first use, and every request ended with the container
 //!    that answered it.
 //! 7. **No caller is refused.** Whoever holds `api` over the tool may
-//!    put a vote in any voter's queue; the daemon's grant is the whole
+//!    put a vote in any voter's queue; the civilization's grant is the whole
 //!    of the gate.
 
 use std::sync::Arc;
@@ -94,7 +94,7 @@ struct Asked {
 }
 
 /// A voter, as [`post`] names it: the template it was made from and
-/// its index among the agents made from that template, as the daemon
+/// its index among the agents made from that template, as the civilization
 /// attests it when it calls `get` and `vote`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]

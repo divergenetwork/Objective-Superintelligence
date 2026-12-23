@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use diverge_sdk::daemon::key;
+use diverge_sdk::civilization::key;
 use diverge_sdk::shared::containers::structured_decisions;
 use diverge_sdk::shared::containers::structured_decisions::{Answer, Question};
 use rust_decimal::Decimal;

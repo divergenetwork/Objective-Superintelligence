@@ -17,9 +17,9 @@ static REGISTERED: OnceCell<Arguments> = OnceCell::const_new();
 /// 1. **Arguments that are not [`Arguments`] are `400`.** The tool
 ///    takes none, so any member is refused.
 /// 2. **A second registration, whatever it carries, is `409`.**
-/// 3. **Otherwise `200`, asking the daemon for nothing**: no
+/// 3. **Otherwise `200`, asking the civilization for nothing**: no
 ///    dependency and no permission. The tool keeps queues and is
-///    called; it reaches nothing of the daemon's.
+///    called; it reaches nothing of the civilization's.
 pub async fn register(Json(request): Json<register::request::Request>) -> Result<(StatusCode, Json<Response>), (StatusCode, Json<Value>)> {
     // Rule 1.
     let arguments = match serde_json::from_value::<Arguments>(request.arguments) {

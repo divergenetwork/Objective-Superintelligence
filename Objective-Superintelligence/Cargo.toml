@@ -14,11 +14,11 @@ path = "src/main.rs"
 
 [dependencies]
 # The SDK, from crates.io: the container's contract with the
-# proxy beside it (registration, the run, the daemon), the dependency
-# and the grants it declares, the daemon's `agents message` with its
-# watch, the Vote tool's API through the daemon, and the chunks a run
+# proxy beside it (registration, the run, the civilization), the dependency
+# and the grants it declares, the civilization's `agents message` with its
+# watch, the Vote tool's API through the civilization, and the chunks a run
 # is made of.
-diverge-sdk = { version = "1.0.9" }
+diverge-sdk = { version = "1.1.0" }
 # The run as a generator of events.
 async-stream = { version = "0.3.6" }
 # The program's door: an HTTP server on the loopback the proxy dials,
@@ -42,6 +42,6 @@ indexmap = { version = "2.14.2", features = ["serde"] }
 rust_decimal = { version = "1.43.0", features = ["serde-float"] }
 # The Vote tool's template id: the SHA-256 of its canonical bytes.
 sha2 = { version = "0.11.1" }
-# The runtime under the listener, the lazily made daemon connection,
+# The runtime under the listener, the lazily made civilization connection,
 # and a voter's vote raced against the end of its watch.
 tokio = { version = "1.54.1", default-features = false, features = ["macros", "net", "rt-multi-thread", "sync"] }

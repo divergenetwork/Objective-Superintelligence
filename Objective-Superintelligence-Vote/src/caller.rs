@@ -1,6 +1,6 @@
 //! Who is calling, and so whose queue `get` and `vote` work on.
 
-use diverge_sdk::daemon::key;
+use diverge_sdk::civilization::key;
 use diverge_sdk::shared::mcp::attestation::{self, Caller};
 use rmcp::RoleServer;
 use rmcp::model::{MetaObject, RequestMetaObject};
@@ -10,7 +10,7 @@ use rmcp::service::RequestContext;
 /// for a caller that has no queue. The rules:
 ///
 /// 1. **Only the attestation counts.** The caller is read from the
-///    daemon's stamp under its key of the request's `_meta`, never
+///    civilization's stamp under its key of the request's `_meta`, never
 ///    from anything the request says of itself.
 /// 2. **Every agent is served, with its key**: its template and index,
 ///    which name its queue. Its image plays no part: every agent that

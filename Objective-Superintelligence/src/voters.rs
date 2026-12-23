@@ -1,16 +1,16 @@
 //! One decision, put to one voter, and what came of it.
 
-use diverge_sdk::daemon::client::StreamError;
-use diverge_sdk::daemon::endpoints::agents::message;
-use diverge_sdk::daemon::endpoints::agents::message::client::request::{Frame, Message, Recipient};
-use diverge_sdk::daemon::reference;
+use diverge_sdk::civilization::client::StreamError;
+use diverge_sdk::civilization::endpoints::agents::message;
+use diverge_sdk::civilization::endpoints::agents::message::client::request::{Frame, Message, Recipient};
+use diverge_sdk::civilization::reference;
 use diverge_sdk::shared::containers::structured_decisions::Question;
 use diverge_sdk::wire::client::handle::Handle;
 use futures_util::StreamExt as _;
 use rmcp::model::ContentBlock;
 
 use crate::arguments::Agent;
-use crate::daemon::Daemon;
+use crate::civilization::Civilization;
 use crate::outcome::Outcome;
 use crate::votes;
 
@@ -23,8 +23,8 @@ pub const MESSAGE: &str = "<Objective-Superintelligence>\nYou have a new structu
 /// lasts.
 ///
 /// The voter is reached where it is: the tool's API request and the
-/// message carry its `relay`, so a voter on another daemon is queued
-/// in the Vote tool of that daemon and told there; see [`votes`]. The
+/// message carry its `relay`, so a voter on another civilization is queued
+/// in the Vote tool of that civilization and told there; see [`votes`]. The
 /// rules:
 ///
 /// 1. **The vote is queued first**, with the API's one request: the
@@ -43,7 +43,7 @@ pub const MESSAGE: &str = "<Objective-Superintelligence>\nYou have a new structu
 ///    cancelled and let go the same.
 /// 4. **The watch's end, with no vote, lets go of the request**, and
 ///    the outcome is a failure; a watch that could not be opened has
-///    ended. The message could not be sent, the daemon refused it, the
+///    ended. The message could not be sent, the civilization refused it, the
 ///    stream broke, or the voter went idle without voting. Letting go
 ///    is the cancellation, and nothing more is sent: the tool takes the
 ///    vote out of the voter's queue. Where the vote and the watch's end
@@ -56,12 +56,12 @@ pub const MESSAGE: &str = "<Objective-Superintelligence>\nYou have a new structu
 ///
 /// Nothing is timed: the wait ends by itself when the vote comes or
 /// the voter's run ends, and nothing is tried again.
-pub async fn poll(daemon: &Daemon, handle: &Handle, tool: &reference::Tool, voter: &Agent, content: &[ContentBlock], questions: &[Question]) -> Outcome {
+pub async fn poll(civilization: &Civilization, handle: &Handle, tool: &reference::Tool, voter: &Agent, content: &[ContentBlock], questions: &[Question]) -> Outcome {
     // Rule 1.
-    let Some(answer) = votes::post(daemon, handle, tool, voter, content, questions).await else {
+    let Some(answer) = votes::post(civilization, handle, tool, voter, content, questions).await else {
         return Outcome::Failure;
     };
-    let mut vote = std::pin::pin!(votes::answers(daemon, answer));
+    let mut vote = std::pin::pin!(votes::answers(civilization, answer));
     // Rule 2.
     let request = Frame {
         agent: Recipient::Here(voter.reference()),
@@ -89,7 +89,7 @@ pub async fn poll(daemon: &Daemon, handle: &Handle, tool: &reference::Tool, vote
                             Some(Ok(_)) => {}
                             Some(Err(StreamError::Closed)) => {
                                 // Rule 5.
-                                daemon.forget().await;
+                                civilization.forget().await;
                                 break;
                             }
                             _ => break,
@@ -99,7 +99,7 @@ pub async fn poll(daemon: &Daemon, handle: &Handle, tool: &reference::Tool, vote
             }
         }
         // Rule 5.
-        Err(_) => daemon.forget().await,
+        Err(_) => civilization.forget().await,
     }
     // Rule 4: returning lets go of the request's answer, unfinished.
     Outcome::Failure

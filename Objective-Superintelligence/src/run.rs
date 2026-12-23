@@ -4,7 +4,7 @@
 //! The rules:
 //!
 //! 1. A chat run is `400`: the agent's image declares no chat, so the
-//!    daemon never sends one, and the program takes none. A chat
+//!    civilization never sends one, and the program takes none. A chat
 //!    enqueue is `400` the same.
 //! 2. A run of the agent's own is `400`, `autonomous`: the program
 //!    never asks for one, so the proxy never sends one.
@@ -15,7 +15,7 @@
 //!    worked on at once, beside the others, and has:
 //!    1. the decision, echoed as it was handed over, under its key,
 //!       when the run takes it — before anything is asked of anyone,
-//!       so the daemon logs it and whoever watches it sees it taken
+//!       so the civilization logs it and whoever watches it sees it taken
 //!       up;
 //!    2. once every agent's outcome is in, as [`outcomes`] gathers
 //!       them, one notification, not fatal: every agent asked, as
@@ -61,7 +61,7 @@ use serde_json::{Value, json};
 use crate::arguments::Agent;
 use crate::ask::ask;
 use crate::average::{average, counts};
-use crate::daemon::Daemon;
+use crate::civilization::Civilization;
 use crate::outcome::Outcome;
 use crate::register;
 use crate::voters::poll;
@@ -84,7 +84,7 @@ fn no_autonomous() -> Refusal {
 static OPEN: Mutex<Option<UnboundedSender<Decision>>> = Mutex::const_new(None);
 
 /// Rules 1 to 7.
-pub async fn run(State(daemon): State<Arc<Daemon>>, Json(request): Json<run::request::Request>) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, Refusal> {
+pub async fn run(State(civilization): State<Arc<Civilization>>, Json(request): Json<run::request::Request>) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, Refusal> {
     let decision = match request {
         run::request::Request::StructuredDecisions(decision) => decision,
         run::request::Request::Chat { .. } => return Err(no_chat()),
@@ -105,7 +105,7 @@ pub async fn run(State(daemon): State<Arc<Daemon>>, Json(request): Json<run::req
                 if let Some(event) = event(&echo(&decision)) {
                     yield Ok(event);
                 }
-                working.push(decide(daemon.clone(), registered, decision));
+                working.push(decide(civilization.clone(), registered, decision));
             }
             if working.is_empty() {
                 // Rule 6: the last look.
@@ -168,8 +168,8 @@ fn echo(decision: &Decision) -> AgenticLoopChunk {
 
 /// One decision worked to its end: its key, the tally of rule 4.2, and
 /// the answers of rule 4.3 or why there are none (rule 5).
-async fn decide(daemon: Arc<Daemon>, registered: &'static register::Registered, decision: Decision) -> (String, AgenticLoopChunk, Result<AgenticLoopChunk, String>) {
-    let outcomes = outcomes(&daemon, registered, &decision).await;
+async fn decide(civilization: Arc<Civilization>, registered: &'static register::Registered, decision: Decision) -> (String, AgenticLoopChunk, Result<AgenticLoopChunk, String>) {
+    let outcomes = outcomes(&civilization, registered, &decision).await;
     let tallied = AgenticLoopChunk::Notification(NotificationChunk {
         r#type: Default::default(),
         is_fatal: false,
@@ -205,26 +205,26 @@ pub async fn enqueue(Json(request): Json<enqueue::request::Request>) -> Result<S
 /// in the arguments' order. The agents do not wait on one another, and
 /// one's failure is its own outcome and not the decision's. The rules:
 ///
-/// 1. **One connection to the daemon** carries every agent's requests:
+/// 1. **One connection to the civilization** carries every agent's requests:
 ///    the one held, or one dialled now. Where none can be dialled,
 ///    every agent's outcome is a failure.
 /// 2. **A structured decision agent is asked by a message**: see
 ///    [`ask`].
 /// 3. **A voter is asked through its queue** in the Vote tool, and
 ///    told of it by a message: see [`poll`].
-async fn outcomes(daemon: &Daemon, registered: &register::Registered, decision: &Decision) -> Vec<Outcome> {
+async fn outcomes(civilization: &Civilization, registered: &register::Registered, decision: &Decision) -> Vec<Outcome> {
     // Rule 1.
-    let Ok(handle) = daemon.handle().await else {
+    let Ok(handle) = civilization.handle().await else {
         return vec![Outcome::Failure; registered.agents.len()];
     };
-    join_all(registered.agents.iter().map(|agent| one(daemon, &handle, registered, agent, decision))).await
+    join_all(registered.agents.iter().map(|agent| one(civilization, &handle, registered, agent, decision))).await
 }
 
 /// One agent's outcome, by its kind: rules 2 and 3 of [`outcomes`].
-async fn one(daemon: &Daemon, handle: &Handle, registered: &register::Registered, agent: &Agent, decision: &Decision) -> Outcome {
+async fn one(civilization: &Civilization, handle: &Handle, registered: &register::Registered, agent: &Agent, decision: &Decision) -> Outcome {
     match agent {
-        Agent::StructuredDecision { .. } => ask(daemon, handle, agent, &decision.content, &decision.questions).await,
-        Agent::Voter { .. } => poll(daemon, handle, &registered.vote, agent, &decision.content, &decision.questions).await,
+        Agent::StructuredDecision { .. } => ask(civilization, handle, agent, &decision.content, &decision.questions).await,
+        Agent::Voter { .. } => poll(civilization, handle, &registered.vote, agent, &decision.content, &decision.questions).await,
     }
 }
 

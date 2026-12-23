@@ -52,8 +52,8 @@ diverge run agents edit '{"agent":{"name":"<voter>"},"patch":[{"op":"add","path"
   voters share one Vote tool, and they share it only when the template
   is the same. A voter given another digest, extra memory or disk, or
   a mount finds nothing to vote on.
-- **A voter on another daemon** is given the tool the same way, on its
-  own daemon.
+- **A voter on another civilization** is given the tool the same way, on its
+  own civilization.
 
 ## What a voter does with it
 
@@ -80,7 +80,7 @@ You have a new structured decision in the queue.
 
 ## What it is allowed to do
 
-Nothing: it asks the daemon for no permissions.
+Nothing: it asks the civilization for no permissions.
 
 It has an API, which the Objective-Superintelligence agent uses by
 itself to hand it decisions and collect the votes. There is nothing in
@@ -89,7 +89,7 @@ it for you to call.
 ## What it keeps
 
 Nothing lasting. A decision is held only while the agent waits for the
-vote. A vote still waited for when the daemon or the provider restarts
+vote. A vote still waited for when the civilization or the provider restarts
 is lost, and the voter is counted as not having answered.
 
 ## If a voter's answer never counts

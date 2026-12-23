@@ -1,6 +1,6 @@
 //! A voter's first tool: the next decision in its queue.
 
-use diverge_sdk::daemon::key;
+use diverge_sdk::civilization::key;
 use diverge_sdk::shared::containers::structured_decisions::Question;
 use rmcp::model::ContentBlock;
 use schemars::JsonSchema;

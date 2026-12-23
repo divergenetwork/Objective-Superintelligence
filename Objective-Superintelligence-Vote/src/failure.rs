@@ -11,7 +11,7 @@ pub enum Failure {
     Parameters(String),
     /// The database could not be reached, or refused a statement.
     Store(String),
-    /// The caller is not an agent the daemon attested, so it has no
+    /// The caller is not an agent the civilization attested, so it has no
     /// queue to read and nothing to vote on.
     NoQueue,
     /// The caller has no decision by this id: it never had one, or the

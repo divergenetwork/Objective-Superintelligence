@@ -13,7 +13,7 @@ of its own that says how to set it up and use it:
 
 | image | what it is |
 |---|---|
-| [`Objective-Superintelligence`](Objective-Superintelligence/.diverge/DIVERGE.md) | The agent. You give it a list of agents and a weight for each, on its own daemon or on others. It takes structured decisions only, no chat. |
+| [`Objective-Superintelligence`](Objective-Superintelligence/.diverge/DIVERGE.md) | The agent. You give it a list of agents and a weight for each, on its own civilization or on others. It takes structured decisions only, no chat. |
 | [`Objective-Superintelligence-Vote`](Objective-Superintelligence-Vote/.diverge/DIVERGE.md) | The Vote tool. You give it to any agent that is to vote: with it, an agent that takes no structured decisions can still be asked. It takes no arguments. |
 
 ## How a decision is answered

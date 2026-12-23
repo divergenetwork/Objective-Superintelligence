@@ -4,7 +4,7 @@ use axum::Json;
 use axum::http::StatusCode;
 use diverge_sdk::container_proxy::inside::register;
 use diverge_sdk::container_proxy::inside::register::response::Response;
-use diverge_sdk::daemon::reference;
+use diverge_sdk::civilization::reference;
 use rust_decimal::Decimal;
 use serde_json::{Value, json};
 use tokio::sync::OnceCell;
@@ -19,8 +19,8 @@ pub struct Registered {
     pub agents: Vec<Agent>,
     /// Each agent's weight, in the same order.
     pub weights: Vec<Decimal>,
-    /// The Vote tool, as the daemon's API requests name it: on this
-    /// daemon and on every other alike.
+    /// The Vote tool, as the civilization's API requests name it: on this
+    /// civilization and on every other alike.
     pub vote: reference::Tool,
 }
 
@@ -39,10 +39,10 @@ pub fn registered() -> Option<&'static Registered> {
 /// 2. A second registration, whatever it carries, is `409`.
 /// 3. Otherwise `200`, declaring, all from the arguments:
 ///    1. **the Vote tool**, as [`vote`](dependency::vote) makes it,
-///       only where some voter has no `relay`: a voter on this daemon
-///       votes through this daemon's tool, and the declaration is what
-///       lets the agent reach it. A voter on another daemon votes
-///       through the tool of that daemon, which it has there;
+///       only where some voter has no `relay`: a voter on this civilization
+///       votes through this civilization's tool, and the declaration is what
+///       lets the agent reach it. A voter on another civilization votes
+///       through the tool of that civilization, which it has there;
 ///    2. **the permissions** of [`permissions`].
 ///
 /// The image the registration says the agent runs plays no part: the

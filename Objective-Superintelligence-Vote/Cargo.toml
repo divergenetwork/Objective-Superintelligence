@@ -14,10 +14,10 @@ path = "src/main.rs"
 
 [dependencies]
 # The SDK, from crates.io: the container's contract with the
-# proxy beside it (registration, Postgres), the caller the daemon
+# proxy beside it (registration, Postgres), the caller the civilization
 # attests on every MCP request, and a structured decision's questions
 # and answers.
-diverge-sdk = { version = "1.0.9" }
+diverge-sdk = { version = "1.1.0" }
 # The program's door: an HTTP server on the loopback the proxy dials,
 # `/register`, the MCP server at `/mcp`, and the API at `/api`.
 axum = { version = "0.8.9" }

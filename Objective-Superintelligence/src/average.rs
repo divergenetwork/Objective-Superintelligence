@@ -30,7 +30,7 @@ use crate::outcome::Outcome;
 ///    each option's probability; each level's probability.
 ///    Probabilities that sum to one in every answer sum to one in the
 ///    average. No winning option is named and no score is stated: an
-///    answer has neither, and the daemon computes both from the
+///    answer has neither, and the civilization computes both from the
 ///    averaged probabilities as it logs them.
 /// 5. **With no agent that counts there is no answer**, and with a
 ///    number too large for a decimal there is none either.

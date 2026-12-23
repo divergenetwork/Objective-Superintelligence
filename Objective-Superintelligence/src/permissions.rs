@@ -1,6 +1,6 @@
-//! What the agent asks of the daemon, declared at its registration.
+//! What the agent asks of the civilization, declared at its registration.
 
-use diverge_sdk::shared::permission::{Grant, Reach, agents, daemons, tools};
+use diverge_sdk::shared::permission::{Grant, Reach, agents, civilizations, tools};
 
 use crate::arguments::Agent;
 
@@ -12,26 +12,26 @@ use crate::arguments::Agent;
 ///    decision is put to are the arguments', so each grant lists
 ///    exactly what they name, and the same image declares one list
 ///    here and another there.
-/// 2. **An agent on this daemon is reached by `message`**, over
+/// 2. **An agent on this civilization is reached by `message`**, over
 ///    agents, within the agents listed: every agent with no `relay`,
 ///    of either kind, by its template and index, each once, in the
 ///    order the arguments first name it. A structured decision agent
 ///    is sent the decision; a voter is told of it. Watching a message
 ///    is part of sending it, and asks for nothing more.
-/// 3. **An agent on another daemon is reached by `relay`**, over
-///    remote daemons, within the daemons listed: the first ID of every
+/// 3. **An agent on another civilization is reached by `relay`**, over
+///    remote civilizations, within the civilizations listed: the first ID of every
 ///    `relay`, each once, in the order the arguments first name it. A
-///    daemon handed a request with a `relay` judges only that the
-///    caller may relay to the first record; the daemon the route ends
+///    civilization handed a request with a `relay` judges only that the
+///    caller may relay to the first record; the civilization the route ends
 ///    at judges the request, as the account the record names. The one
 ///    grant covers both kinds of request sent that way: the messages,
 ///    and a voter's requests on the Vote tool's API there.
-/// 4. **The Vote tool on this daemon is reached by `api`**, over
+/// 4. **The Vote tool on this civilization is reached by `api`**, over
 ///    tools, within `attached`: the tools the agent has, which is the
 ///    one its registration declared. It is declared only with the
 ///    tool.
 /// 5. **A grant with nothing in it is left out**: no agent on this
-///    daemon, no agent on another, no Vote tool declared.
+///    civilization, no agent on another, no Vote tool declared.
 pub fn permissions(agents: &[Agent], declared: bool) -> Vec<Grant> {
     let mut grants = Vec::new();
     // Rule 2.
@@ -66,9 +66,9 @@ pub fn permissions(agents: &[Agent], declared: bool) -> Vec<Grant> {
         }));
     }
     if !hops.is_empty() {
-        grants.push(Grant::Daemons(daemons::Permission::Over {
-            actions: vec![daemons::Over::Relay],
-            within: Reach::Listed(daemons::Listed { ids: hops }),
+        grants.push(Grant::Civilizations(civilizations::Permission::Over {
+            actions: vec![civilizations::Over::Relay],
+            within: Reach::Listed(civilizations::Listed { ids: hops }),
         }));
     }
     // Rule 4.

@@ -1,8 +1,8 @@
 //! What the agent takes as its arguments: the agents it asks, and how
 //! much each one's answer counts.
 
-use diverge_sdk::daemon::endpoints::daemons::DaemonId;
-use diverge_sdk::daemon::reference;
+use diverge_sdk::civilization::endpoints::civilizations::CivilizationId;
+use diverge_sdk::civilization::reference;
 use diverge_sdk::shared::relay::Relay;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -30,13 +30,13 @@ pub enum Agent {
         template: String,
         /// The agent's index.
         index: u64,
-        /// Only for an agent on another daemon: the route to that
-        /// daemon, written as a request's `relay` is. `template` and
-        /// `index` are then the agent's on that daemon. Leave it out
-        /// for an agent on this daemon.
+        /// Only for an agent on another civilization: the route to that
+        /// civilization, written as a request's `relay` is. `template` and
+        /// `index` are then the agent's on that civilization. Leave it out
+        /// for an agent on this civilization.
         #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "route")]
-        #[schemars(with = "Vec<DaemonId>", length(min = 1))]
-        relay: Option<Vec<DaemonId>>,
+        #[schemars(with = "Vec<CivilizationId>", length(min = 1))]
+        relay: Option<Vec<CivilizationId>>,
         /// How much this agent's answer counts beside the others': a
         /// number greater than zero. Only the proportions matter:
         /// weights of 1 and 3 average as weights of 0.25 and 0.75 do.
@@ -52,13 +52,13 @@ pub enum Agent {
         template: String,
         /// The agent's index.
         index: u64,
-        /// Only for an agent on another daemon: the route to that
-        /// daemon, written as a request's `relay` is. `template` and
-        /// `index` are then the agent's on that daemon. Leave it out
-        /// for an agent on this daemon.
+        /// Only for an agent on another civilization: the route to that
+        /// civilization, written as a request's `relay` is. `template` and
+        /// `index` are then the agent's on that civilization. Leave it out
+        /// for an agent on this civilization.
         #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "route")]
-        #[schemars(with = "Vec<DaemonId>", length(min = 1))]
-        relay: Option<Vec<DaemonId>>,
+        #[schemars(with = "Vec<CivilizationId>", length(min = 1))]
+        relay: Option<Vec<CivilizationId>>,
         /// How much this agent's answer counts beside the others': a
         /// number greater than zero. Only the proportions matter:
         /// weights of 1 and 3 average as weights of 0.25 and 0.75 do.
@@ -67,20 +67,20 @@ pub enum Agent {
     },
 }
 
-/// A `relay` as the arguments carry one: the route's daemon IDs, one
+/// A `relay` as the arguments carry one: the route's civilization IDs, one
 /// at least. The rules:
 ///
-/// 1. **One spelling of every meaning.** An agent on this daemon has
+/// 1. **One spelling of every meaning.** An agent on this civilization has
 ///    no `relay`. An empty `relay` would say the same, and so would
 ///    a `null`; both are refused, since the arguments are hashed into
 ///    the template's id as they are written, and two spellings of
 ///    one list of agents would be two templates.
-/// 2. **Each ID is a daemon ID**, in its one spelling: see
-///    [`DaemonId`].
-fn route<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Vec<DaemonId>>, D::Error> {
-    let route = Vec::<DaemonId>::deserialize(deserializer)?;
+/// 2. **Each ID is a civilization ID**, in its one spelling: see
+///    [`CivilizationId`].
+fn route<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Vec<CivilizationId>>, D::Error> {
+    let route = Vec::<CivilizationId>::deserialize(deserializer)?;
     if route.is_empty() {
-        return Err(serde::de::Error::custom("`relay` names no daemon: leave it out for an agent on this daemon"));
+        return Err(serde::de::Error::custom("`relay` names no civilization: leave it out for an agent on this civilization"));
     }
     Ok(Some(route))
 }
@@ -108,9 +108,9 @@ impl Agent {
         }
     }
 
-    /// The route to the daemon the agent is on; none for an agent on
-    /// this daemon.
-    pub fn route(&self) -> Option<&[DaemonId]> {
+    /// The route to the civilization the agent is on; none for an agent on
+    /// this civilization.
+    pub fn route(&self) -> Option<&[CivilizationId]> {
         match self {
             Agent::StructuredDecision { relay, .. } | Agent::Voter { relay, .. } => relay.as_deref(),
         }
@@ -123,7 +123,7 @@ impl Agent {
         }
     }
 
-    /// The agent, as a request to the daemon it is on names it.
+    /// The agent, as a request to the civilization it is on names it.
     pub fn reference(&self) -> reference::Agent {
         reference::Agent::TemplateIndex {
             template: self.template().to_owned(),
@@ -133,7 +133,7 @@ impl Agent {
 
     /// The route every request about the agent takes, as a request's
     /// `relay` is: the agent's own, or none for an agent on this
-    /// daemon.
+    /// civilization.
     pub fn relay(&self) -> Option<Relay> {
         self.route().map(|route| Relay(route.to_vec()))
     }

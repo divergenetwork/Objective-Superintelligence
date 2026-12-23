@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use diverge_sdk::container_proxy::inside::Client;
-use diverge_sdk::daemon::key;
+use diverge_sdk::civilization::key;
 use rmcp::model::{CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool};
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler};
@@ -109,7 +109,7 @@ impl ServerHandler for Server {
     ///
     /// 1. **Only `get` and `vote` are tools.** Any other name is a
     ///    protocol error.
-    /// 2. **The caller is read from the daemon's attestation**: see
+    /// 2. **The caller is read from the civilization's attestation**: see
     ///    [`agent`].
     /// 3. **The call runs on a task of its own**, and is waited for.
     ///    A vote that has taken an entry out of a queue has the vote
