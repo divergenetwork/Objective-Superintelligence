@@ -46,11 +46,11 @@ second.
 
 | image | registry repository | version | digest |
 |---|---|---|---|
-| `Objective-Superintelligence-Vote` | `registry.diverge.network/diverge/objective-superintelligence-vote` | 1.0.1 | `sha256:8fbdfcb10441dbea6303e35a6c5c523365213f3db9ecb0af78ddb4527dff9e30` |
-| `Objective-Superintelligence` | `registry.diverge.network/diverge/objective-superintelligence` | 1.0.1 | `sha256:db770b4ba7688e2adb28f98ba977e006020a203fa928de2481825f14ca7b84bf` |
+| `Objective-Superintelligence-Vote` | `registry.diverge.network/diverge/objective-superintelligence-vote` | 1.0.3 | `sha256:9c2db4d146eb9053dbf67b48bada9a88a665c6bfead804188328c3534145ca8a` |
+| `Objective-Superintelligence` | `registry.diverge.network/diverge/objective-superintelligence` | 1.0.3 | `sha256:e0d222663c1ed2f764a69645bb53932f5c62f125e41010cef8048d2600289c3f` |
 
-The agent 1.0.1 is built with the Vote tool 1.0.1. Both are built for
-Diverge 1.0.4. A voter is given the Vote tool of the digest its agent's
+The agent 1.0.3 is built with the Vote tool 1.0.3. Both are built for
+Diverge 1.1.1. A voter is given the Vote tool of the digest its agent's
 image names.
 
 A digest is only usable on a provider whose Store holds that image, or
