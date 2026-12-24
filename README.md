@@ -134,3 +134,7 @@ is given the new digest's tool.
 Each image carries the project's icon, at 512 and at 64 pixels, as
 `.diverge/icon-512.png` and `.diverge/icon-64.png` in its folder. Both
 are made from `OBJSI_DARK.png`.
+
+## License
+
+[MIT](LICENSE), © Objective Artificial Intelligence, Inc.
