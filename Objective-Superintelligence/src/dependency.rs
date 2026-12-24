@@ -12,8 +12,8 @@ use sha2::{Digest as _, Sha256};
 /// platform of it. The digest is the image. The tool's image holds
 /// nothing of this one, so the two are released as a pair, the Vote
 /// tool first, and this is set to what that release published before
-/// the agent is released. Version 1.0.3.
-const VOTE_DIGEST: &str = "sha256:9c2db4d146eb9053dbf67b48bada9a88a665c6bfead804188328c3534145ca8a";
+/// the agent is released. Version 1.0.4.
+const VOTE_DIGEST: &str = "sha256:65d9d005007efb840a49094e62945e852f8c2970914ea16f2349a27c00465764";
 
 /// Diverge's own registry, as an image reference names it.
 const REGISTRY: &str = "registry.diverge.network";
