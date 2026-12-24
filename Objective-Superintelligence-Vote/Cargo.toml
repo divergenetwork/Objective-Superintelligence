@@ -1,6 +1,6 @@
 [package]
 name = "objective-superintelligence-vote"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2024"
 authors = ["Diverge <admin@diverge.network>"]
 description = "The Diverge tool container the Objective-Superintelligence agent's voters vote through: keeps each voter's queue of structured decisions, and takes its votes"
@@ -17,7 +17,7 @@ path = "src/main.rs"
 # proxy beside it (registration, Postgres), the caller the civilization
 # attests on every MCP request, and a structured decision's questions
 # and answers.
-diverge-sdk = { version = "1.1.0" }
+diverge-sdk = { version = "1.1.1" }
 # The program's door: an HTTP server on the loopback the proxy dials,
 # `/register`, the MCP server at `/mcp`, and the API at `/api`.
 axum = { version = "0.8.9" }

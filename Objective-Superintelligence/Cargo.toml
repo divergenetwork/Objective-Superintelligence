@@ -1,6 +1,6 @@
 [package]
 name = "objective-superintelligence"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2024"
 authors = ["Diverge <admin@diverge.network>"]
 description = "A Diverge agent container that answers a structured decision with the weighted average of other agents' answers"
@@ -18,7 +18,7 @@ path = "src/main.rs"
 # and the grants it declares, the civilization's `agents message` with its
 # watch, the Vote tool's API through the civilization, and the chunks a run
 # is made of.
-diverge-sdk = { version = "1.1.0" }
+diverge-sdk = { version = "1.1.1" }
 # The run as a generator of events.
 async-stream = { version = "0.3.6" }
 # The program's door: an HTTP server on the loopback the proxy dials,
