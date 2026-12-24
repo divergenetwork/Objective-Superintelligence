@@ -2,7 +2,7 @@
 
 use diverge_sdk::civilization::client::StreamError;
 use diverge_sdk::civilization::endpoints::agents::message;
-use diverge_sdk::civilization::endpoints::agents::message::client::request::{Frame, Message, Recipient};
+use diverge_sdk::civilization::endpoints::agents::message::client::request::{Frame, Message};
 use diverge_sdk::civilization::reference;
 use diverge_sdk::shared::containers::structured_decisions::Question;
 use diverge_sdk::wire::client::handle::Handle;
@@ -64,13 +64,12 @@ pub async fn poll(civilization: &Civilization, handle: &Handle, tool: &reference
     let mut vote = std::pin::pin!(votes::answers(civilization, answer));
     // Rule 2.
     let request = Frame {
-        agent: Recipient::Here(voter.reference()),
+        agent: voter.reference(),
         message: Message::Chat {
             content: vec![ContentBlock::text(MESSAGE)],
         },
         watch: Some(true),
         relay: voter.relay(),
-        account: None,
     };
     match message::client::execute::watch(handle, &request).await {
         Ok((stream, cancel)) => {

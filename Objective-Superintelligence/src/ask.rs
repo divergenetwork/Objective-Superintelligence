@@ -5,7 +5,7 @@ use diverge_sdk::civilization::agent_log;
 use diverge_sdk::civilization::agent_log::Item;
 use diverge_sdk::civilization::client::StreamError;
 use diverge_sdk::civilization::endpoints::agents::message;
-use diverge_sdk::civilization::endpoints::agents::message::client::request::{Frame, Message, Recipient};
+use diverge_sdk::civilization::endpoints::agents::message::client::request::{Frame, Message};
 use diverge_sdk::civilization::endpoints::agents::message::server::response;
 use diverge_sdk::civilization::endpoints::logs::server::response::Entry;
 use diverge_sdk::shared::containers::structured_decisions;
@@ -52,7 +52,7 @@ use crate::shuffle::shuffled;
 /// does, and nothing is tried again.
 pub async fn ask(civilization: &Civilization, handle: &Handle, agent: &Agent, content: &[ContentBlock], questions: &[Question]) -> Outcome {
     let request = Frame {
-        agent: Recipient::Here(agent.reference()),
+        agent: agent.reference(),
         message: Message::StructuredDecisions {
             content: content.to_vec(),
             // Each choice's options in an order drawn for this agent.
@@ -60,7 +60,6 @@ pub async fn ask(civilization: &Civilization, handle: &Handle, agent: &Agent, co
         },
         watch: Some(true),
         relay: agent.relay(),
-        account: None,
     };
     // The cancel is held to the end and never used: letting go of it
     // early must not be what ends the watch.
