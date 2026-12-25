@@ -46,8 +46,8 @@ second.
 
 | image | registry repository | version | digest |
 |---|---|---|---|
-| `Objective-Superintelligence-Vote` | `registry.diverge.network/diverge/objective-superintelligence-vote` | 1.0.3 | `sha256:9c2db4d146eb9053dbf67b48bada9a88a665c6bfead804188328c3534145ca8a` |
-| `Objective-Superintelligence` | `registry.diverge.network/diverge/objective-superintelligence` | 1.0.3 | `sha256:e0d222663c1ed2f764a69645bb53932f5c62f125e41010cef8048d2600289c3f` |
+| `Objective-Superintelligence-Vote` | `registry.diverge.network/diverge/objective-superintelligence-vote` | 1.0.4 | `sha256:65d9d005007efb840a49094e62945e852f8c2970914ea16f2349a27c00465764` |
+| `Objective-Superintelligence` | `registry.diverge.network/diverge/objective-superintelligence` | 1.0.4 | `sha256:55a584b12746a0b51dcce883fb91f32b8290f5ac996d2c91de47ba394310330c` |
 
 The agent 1.0.3 is built with the Vote tool 1.0.3. Both are built for
 Diverge 1.1.1. A voter is given the Vote tool of the digest its agent's
