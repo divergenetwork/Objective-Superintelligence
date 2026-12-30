@@ -5,7 +5,11 @@ use indexmap::IndexMap;
 use rust_decimal::Decimal;
 
 use crate::failure::Failure;
-use crate::outcome::Outcome;
+
+/// What one agent made of a decision: its answers, each by its
+/// question's id, as the agent gave them, or why it gave none. Nothing
+/// is checked against the questions here: the average does that.
+pub type Outcome = Result<IndexMap<String, Answer>, String>;
 
 /// The answer to every question: the average of the agents' answers,
 /// each weighed by its agent's weight.
@@ -43,7 +47,7 @@ pub fn average(questions: &[Question], outcomes: &[Outcome], weights: &[Decimal]
         .iter()
         .zip(weights)
         .filter_map(|(outcome, weight)| match outcome {
-            Outcome::Answer(answers) if counts(questions, outcome) => Some((answers, *weight)),
+            Ok(answers) if uncounted(questions, outcome).is_none() => Some((answers, *weight)),
             _ => None,
         })
         .collect();
@@ -100,14 +104,15 @@ pub fn average(questions: &[Question], outcomes: &[Outcome], weights: &[Decimal]
         .collect()
 }
 
-/// Whether an agent's outcome counts in the average of [`average`], by
-/// its rule 1: it is an answer, and the answer fits every question by
-/// rule 2. The one test the average makes, and the one the run's
-/// notification states as each agent's `succeeded`.
-pub fn counts(questions: &[Question], outcome: &Outcome) -> bool {
+/// Why an agent's outcome does not count in the average of [`average`],
+/// by its rule 1; none for one that does: it is an answer, and the
+/// answer fits every question by rule 2. The one test the average
+/// makes, and the one the run's notification states of each agent.
+pub fn uncounted<'a>(questions: &[Question], outcome: &'a Outcome) -> Option<&'a str> {
     match outcome {
-        Outcome::Answer(answers) => questions.iter().all(|question| fits(question, answers)),
-        Outcome::Failure => false,
+        Ok(answers) if questions.iter().all(|question| fits(question, answers)) => None,
+        Ok(_) => Some("its answers do not fit the questions"),
+        Err(why) => Some(why),
     }
 }
 

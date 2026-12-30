@@ -3,31 +3,26 @@
 
 use std::sync::Arc;
 
-use diverge_sdk::container_proxy::inside::Client;
 use diverge_sdk::civilization::key;
 use rmcp::model::{CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool};
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler};
 use schemars::JsonSchema;
 use serde_json::Value;
+use tokio::sync::OnceCell;
 
 use crate::caller::agent;
 use crate::failure::Failure;
-use crate::store::Store;
-use crate::waiters::Waiters;
+use crate::queue::Queue;
 use crate::{get, vote};
 
-/// What every MCP session and every API request shares: the proxy,
-/// the database pool, made on first use, and the votes awaited.
+/// What every MCP session and every API request shares.
 #[derive(Default)]
 pub struct State {
-    /// The proxy, from the inside: what the database is reached
-    /// through.
-    pub client: Client,
-    /// The voters' queues.
-    pub store: Store,
-    /// The votes the API's requests in progress are waiting for.
-    pub waiters: Waiters,
+    /// The agent whose tool this is, once registered.
+    pub voter: OnceCell<key::Agent>,
+    /// Its queue.
+    pub queue: Queue,
 }
 
 /// The server one MCP session is served by: every session the proxy
@@ -79,17 +74,23 @@ fn structured<T: serde::Serialize>(answer: T) -> Result<Answer, Failure> {
 }
 
 /// The call, by the tool's name, to its answer. `get` and `vote` are
-/// an agent's: a caller with no key has no queue.
+/// the voter's own: whoever else calls has no queue here.
 async fn call(state: &State, caller: Option<key::Agent>, request: CallToolRequestParams) -> Result<Answer, Failure> {
-    let Some(caller) = caller else {
+    if !voter(state.voter.get(), caller.as_ref()) {
         return Err(Failure::NoQueue);
-    };
+    }
     if request.name == get::NAME {
         let get::Parameters {} = parameters(request)?;
-        Ok(Answer::Parts(get::call(state, &caller).await?))
+        Ok(Answer::Parts(get::call(state).await?))
     } else {
-        structured(vote::call(state, &caller, parameters(request)?).await?)
+        structured(vote::call(state, parameters(request)?).await?)
     }
+}
+
+/// Whether `caller` is the agent whose tool this is, by its template and
+/// index: a name is not what makes an agent the one it is.
+fn voter(own: Option<&key::Agent>, caller: Option<&key::Agent>) -> bool {
+    matches!((own, caller), (Some(own), Some(caller)) if own.template == caller.template && own.index == caller.index)
 }
 
 impl ServerHandler for Server {
@@ -99,8 +100,8 @@ impl ServerHandler for Server {
             .with_instructions(INSTRUCTIONS)
     }
 
-    /// `get` and `vote`, whoever calls: see [`agent`] for whose queue
-    /// they work on.
+    /// `get` and `vote`, whoever calls: a call says who may use
+    /// them.
     async fn list_tools(&self, _request: Option<PaginatedRequestParams>, _context: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
         Ok(ListToolsResult::with_all_items(served()))
     }
@@ -111,11 +112,7 @@ impl ServerHandler for Server {
     ///    protocol error.
     /// 2. **The caller is read from the civilization's attestation**: see
     ///    [`agent`].
-    /// 3. **The call runs on a task of its own**, and is waited for.
-    ///    A vote that has taken an entry out of a queue has the vote
-    ///    to hand before it is done; a request that is dropped part way
-    ///    must not leave that undone.
-    /// 4. **The call's own failure is its error result**, for the
+    /// 3. **The call's own failure is its error result**, for the
     ///    caller to read.
     async fn call_tool(&self, request: CallToolRequestParams, context: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
         // Rule 1.
@@ -125,16 +122,26 @@ impl ServerHandler for Server {
         // Rule 2.
         let caller = agent(&context, request.meta.as_ref());
         // Rule 3.
-        let state = Arc::clone(&self.state);
-        let outcome = match tokio::spawn(async move { call(&state, caller, request).await }).await {
-            Ok(outcome) => outcome,
-            Err(error) => Err(Failure::Ended(error.to_string())),
-        };
-        // Rule 4.
-        Ok(CallToolResponse::from(match outcome {
+        Ok(CallToolResponse::from(match call(&self.state, caller, request).await {
             Ok(Answer::Structured(value)) => CallToolResult::structured(value),
             Ok(Answer::Parts(parts)) => CallToolResult::success(parts),
             Err(failure) => CallToolResult::error(vec![ContentBlock::text(failure.to_string())]),
         }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_voter_has_the_queue() {
+        let agent = |template: &str, index, name: Option<&str>| key::Agent { template: template.into(), index, name: name.map(Into::into) };
+        let own = agent("9f2c", 2, Some("judge"));
+        assert!(voter(Some(&own), Some(&agent("9f2c", 2, None))));
+        for other in [agent("9f2c", 3, Some("judge")), agent("77aa", 2, Some("judge"))] {
+            assert!(!voter(Some(&own), Some(&other)));
+        }
+        assert!(!voter(Some(&own), None) && !voter(None, Some(&own)));
     }
 }

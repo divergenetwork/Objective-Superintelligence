@@ -139,15 +139,19 @@ impl Agent {
     }
 
     /// The agent as the run's notification states it: its kind, its
-    /// template and index, its `relay` where it has one, and whether
-    /// its answer counted. Its weight is left out: it is the
-    /// arguments', and the caller has them.
-    pub fn tallied(&self, succeeded: bool) -> Value {
-        let (kind, template, index) = (self.kind(), self.template(), self.index());
-        match self.route() {
-            Some(relay) => json!({ "type": kind, "template": template, "index": index, "relay": relay, "succeeded": succeeded }),
-            None => json!({ "type": kind, "template": template, "index": index, "succeeded": succeeded }),
+    /// template and index, its `relay` where it has one, whether its
+    /// answer counted, and the `error` where it did not. Its weight is
+    /// left out: it is the arguments', and the caller has them.
+    pub fn tallied(&self, error: Option<&str>) -> Value {
+        let mut entry = json!({ "type": self.kind(), "template": self.template(), "index": self.index() });
+        if let Some(relay) = self.route() {
+            entry["relay"] = json!(relay);
         }
+        entry["succeeded"] = json!(error.is_none());
+        if let Some(error) = error {
+            entry["error"] = json!(error);
+        }
+        entry
     }
 }
 

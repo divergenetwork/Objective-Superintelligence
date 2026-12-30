@@ -1,6 +1,5 @@
 //! A voter's first tool: the next decision in its queue.
 
-use diverge_sdk::civilization::key;
 use diverge_sdk::shared::containers::structured_decisions::Question;
 use rmcp::model::ContentBlock;
 use schemars::JsonSchema;
@@ -9,7 +8,6 @@ use serde::Deserialize;
 use crate::failure::Failure;
 use crate::server::State;
 use crate::shuffle::shuffled;
-use crate::store::queue;
 
 /// The tool's name.
 pub const NAME: &str = "get";
@@ -27,25 +25,21 @@ once: the next call returns the one after it, or `null` when your queue is empty
 #[serde(deny_unknown_fields)]
 pub struct Parameters {}
 
-/// The caller's next decision, as the parts of one message; or the one
-/// text part `null` where its queue is empty. The entry is marked read
-/// as it is handed over, so no call returns it again.
-pub async fn call(state: &State, caller: &key::Agent) -> Result<Vec<ContentBlock>, Failure> {
-    let pool = state.store.pool(&state.client).await?;
-    let Some(read) = queue::next(pool, &caller.template, caller.index).await? else {
+/// The voter's next decision, as the parts of one message; or the one
+/// text part `null` where its queue is empty. The decision is marked
+/// read as it is handed over, so no call returns it again.
+pub async fn call(state: &State) -> Result<Vec<ContentBlock>, Failure> {
+    let Some((id, decision)) = state.queue.next().await else {
         return Ok(vec![ContentBlock::text("null")]);
     };
-    let content: Vec<ContentBlock> = serde_json::from_str(&read.content).map_err(unreadable)?;
-    let questions: Vec<Question> = serde_json::from_str(&read.questions).map_err(unreadable)?;
     // Each choice's options in an order drawn for this voter: see
     // [`shuffled`].
-    message(read.id, &content, &shuffled(&questions))
+    message(&id, &decision.content, &shuffled(&decision.questions))
 }
 
-/// A stored decision that does not read, or a string that could not be
-/// written, as the call's failure.
-fn unreadable(error: serde_json::Error) -> Failure {
-    Failure::Store(error.to_string())
+/// A string that could not be written, as the call's failure.
+fn unwritable(error: serde_json::Error) -> Failure {
+    Failure::Unwritable(error.to_string())
 }
 
 /// A message being written: the parts made so far, and the JSON filler
@@ -80,7 +74,7 @@ impl Message {
     /// Write `text` as a JSON string, quoted and escaped, as filler:
     /// a scalar, and no list of blocks.
     fn string(&mut self, text: &str) -> Result<(), Failure> {
-        self.filler.push_str(&serde_json::to_string(text).map_err(unreadable)?);
+        self.filler.push_str(&serde_json::to_string(text).map_err(unwritable)?);
         Ok(())
     }
 
@@ -112,7 +106,7 @@ impl Message {
 /// quotes around it. The escaping is `serde_json`'s own, which writes
 /// a string quoted; the two quotes are its first and last characters.
 fn escaped(text: &str) -> Result<String, Failure> {
-    let quoted = serde_json::to_string(text).map_err(unreadable)?;
+    let quoted = serde_json::to_string(text).map_err(unwritable)?;
     Ok(quoted[1..quoted.len() - 1].to_owned())
 }
 
@@ -133,7 +127,7 @@ fn closed(empty: bool, indent: &str) -> String {
 /// spaces to a level and one member to a line, written as [`Message`]
 /// writes one. The object:
 ///
-/// 1. `id`: the entry's id, as eight hex digits.
+/// 1. `id`: the decision's id, as eight hex digits.
 /// 2. `content`: the decision's content.
 /// 3. `questions`: each question, with its `type`, its `id` and its
 ///    `instructions`; a choice's `options`, each with its `value` and,
@@ -142,10 +136,10 @@ fn closed(empty: bool, indent: &str) -> String {
 /// `content`, `instructions`, a `description` and each level are lists
 /// of content blocks, and each is written as one quoted string holding
 /// its blocks.
-fn message(id: u32, content: &[ContentBlock], questions: &[Question]) -> Result<Vec<ContentBlock>, Failure> {
+fn message(id: &str, content: &[ContentBlock], questions: &[Question]) -> Result<Vec<ContentBlock>, Failure> {
     let mut message = Message::default();
     message.filler("{\n  \"id\": ");
-    message.string(&queue::spelled(id))?;
+    message.string(id)?;
     message.filler(",\n  \"content\": ");
     message.blocks(content)?;
     message.filler(",\n  \"questions\": [");

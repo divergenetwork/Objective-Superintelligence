@@ -13,7 +13,7 @@
   "memory": 134217728,
   "disk": 268435456,
   "mode": "lazy",
-  "scope": "template",
+  "scope": "instance",
   "api": true
 }
 ---
@@ -27,33 +27,32 @@ decisions.
 
 ## Setting it up
 
-The tool takes no arguments. Make its template once:
+Make a tool template, and attach it to each agent that votes, or list
+it in the `tools` of an agent template:
 
-```bash
-diverge run tools templates create '{
+```json
+{
   "image": {"digest": "sha256:<digest>",
             "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-vote"}]},
   "extra_memory": 0,
   "extra_disk": 0,
-  "arguments": {}
-}'
-# {"created":"<tool template id>"}
+  "arguments": {},
+  "authorizer": "none"
+}
 ```
 
-Then give it to each agent that votes:
-
-```bash
-diverge run agents edit '{"agent":{"name":"<voter>"},"patch":[{"op":"add","path":"/tools/<tool template id>","value":{}}]}'
-```
-
-- **Use the digest your Objective-Superintelligence agent names.** The
-  agent's own page states the digest of the Vote tool it works with.
-- **Copy the template as it is, and add nothing.** The agent and its
-  voters share one Vote tool, and they share it only when the template
-  is the same. A voter given another digest, extra memory or disk, or
-  a mount finds nothing to vote on.
-- **A voter on another civilization** is given the tool the same way, on its
-  own civilization.
+- **`digest` is the one your Objective-Superintelligence agent names.**
+  The agent's own page states the digest of the Vote tool it works
+  with, and it finds no other.
+- **It takes no arguments.**
+- **`authorizer` can be `"none"`**: the tool asks your civilization for
+  nothing.
+- **One template does for every voter.** Each voter gets a Vote tool of
+  its own from it.
+- **A voter on another civilization** is given the tool there, from a
+  template made there.
+- **`extra_memory`**: a decision waits in the tool's memory, with its
+  images, audio and files. Add memory if yours carry large ones.
 
 ## What a voter does with it
 
@@ -76,28 +75,30 @@ You have a new structured decision in the queue.
 - **The tools tell the voter how to read a decision and how to
   answer.** Its own prompt needs nothing about them, as long as it
   does not tell the voter to ignore such a message.
-- **Each voter reads only the decisions put to it.**
+- **Only the voter reads and votes on the decisions put to it.**
 
 ## What it is allowed to do
 
-Nothing: it asks the civilization for no permissions.
+Nothing: it makes no requests of your civilization.
 
-It has an API, which the Objective-Superintelligence agent uses by
-itself to hand it decisions and collect the votes. There is nothing in
-it for you to call.
+The Objective-Superintelligence agent uses the tool's API by itself,
+to hand it decisions and collect the votes: there is nothing in it for
+you to call. Whoever is allowed `tools/api` on a voter's tool can put
+decisions to that voter.
 
 ## What it keeps
 
 Nothing lasting. A decision is held only while the agent waits for the
-vote. A vote still waited for when the civilization or the provider restarts
-is lost, and the voter is counted as not having answered.
+vote. One still waiting when the tool, the civilization or the provider
+stops is lost, and the voter is counted as not having answered.
 
 ## If a voter's answer never counts
 
-| what you see | why | what to do |
+The agent's notification says why, for each agent it asked. For a voter:
+
+| what it says | why | what to do |
 |---|---|---|
-| The voter says it has no such tool | It was not given the Vote tool | Give it the tool, as above |
-| The voter reads its queue and finds it empty | Its Vote tool is not the agent's: the template differs | Make the template again, exactly as above, with the digest the agent's page names |
-| The voter replies in words and never votes | It ended its turn without calling `vote` | Read its log; change its prompt so that it acts on the message |
+| "it does not have the Vote tool this agent works with" | It was not given the tool, or was given one of another digest | Give it the tool, with the digest the agent's page names |
+| "it stopped without voting" | It ended its turn without calling `vote` | Read its log; change its prompt so that it acts on the message |
 
 Source: [github.com/divergenetwork/Objective-Superintelligence](https://github.com/divergenetwork/Objective-Superintelligence), in the folder [`Objective-Superintelligence-Vote`](https://github.com/divergenetwork/Objective-Superintelligence/tree/main/Objective-Superintelligence-Vote).

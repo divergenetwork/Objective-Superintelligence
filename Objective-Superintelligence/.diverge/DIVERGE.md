@@ -160,90 +160,82 @@ ways, and you say which:
 
 ### 1. Give each voter the Vote tool
 
-Skip this with no voters. Make the tool's template once:
+Skip this with no voters. Make a tool template of
+[`objective-superintelligence-vote`](https://diverge.network/registry/diverge/objective-superintelligence-vote),
+and attach it to each voter, or list it in the `tools` of a voter's
+agent template:
 
-```bash
-diverge run tools templates create '{
+```json
+{
   "image": {"digest": "sha256:65d9d005007efb840a49094e62945e852f8c2970914ea16f2349a27c00465764",
             "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-vote"}]},
   "extra_memory": 0,
   "extra_disk": 0,
-  "arguments": {}
-}'
-# {"created":"<tool template id>"}
+  "arguments": {},
+  "authorizer": "none"
+}
 ```
 
-Then give it to each voter:
+- **Keep this digest.** The agent finds a voter's Vote tool by it, and
+  finds no other. The rest of the template is yours to change.
+- **One template does for every voter.** Each gets a Vote tool of its
+  own from it.
+- **Only the voters need the tool**, and one given it later votes from
+  the next decision on. Of several that a voter has, the one made last is
+  used.
 
-```bash
-diverge run agents edit '{"agent":{"name":"<voter>"},"patch":[{"op":"add","path":"/tools/<tool template id>","value":{}}]}'
-```
+### 2. Make the agent
 
-- **Copy the template as it is, and add nothing.** The agent and its
-  voters share one Vote tool, and they share it only when the template
-  is the same. A voter given another digest, extra memory or disk, or
-  a mount finds nothing to vote on.
-- **Only the voters are given the tool.** The agent takes it for
-  itself.
-
-### 2. Write the arguments
+Make an agent template, and an agent from it:
 
 ```json
-{"agents": [
-  {"type": "structured_decision", "template": "<agent template id>", "index": 0, "weight": 3},
-  {"type": "voter", "template": "<agent template id>", "index": 0, "weight": 1},
-  {"type": "voter", "template": "<agent template id>", "index": 1, "weight": 1}
-]}
-```
-
-| member | what it is |
-|---|---|
-| `type` | `structured_decision` or `voter`, as above |
-| `template`, `index` | which agent. `diverge run agents list` shows both for every agent |
-| `weight` | how much its answer counts: a number greater than zero. Only the proportions matter: 1 and 3 count as 0.25 and 0.75 do |
-| `relay` | only for an agent on another civilization: see "Agents on another civilization" |
-
-List at least one agent.
-
-### 3. Make the agent
-
-```bash
-diverge run agents templates create '{
+{
+  "type": "agent",
   "image": {"digest": "sha256:<this image's digest>",
             "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence"}]},
   "extra_memory": 0,
   "extra_disk": 0,
-  "arguments": {"agents": [ … ]}
-}'
-# {"created":"<agent template id>"}
-diverge run agents create '{"template":"<agent template id>","name":"<name>"}'
+  "arguments": {
+    "agents": [
+      {"type": "structured_decision", "template": "<agent template id>", "index": 0, "weight": 3},
+      {"type": "voter", "template": "<agent template id>", "index": 0, "weight": 1},
+      {"type": "voter", "template": "<agent template id>", "index": 1, "weight": 1}
+    ]
+  },
+  "authorizer": "admin",
+  "tools": []
+}
 ```
 
-To change who is asked, or a weight, make a new template and a new
-agent from it.
+`agents` lists at least one agent, each with:
+
+| member | what it is |
+|---|---|
+| `type` | `structured_decision` or `voter`, as above |
+| `template`, `index` | which agent |
+| `weight` | how much its answer counts: a number greater than zero. Only the proportions matter: 1 and 3 count as 0.25 and 0.75 do |
+| `relay` | only for an agent on another civilization: see [Agents on another civilization](#agents-on-another-civilization) |
+
+- **`authorizer`** must let the agent reach the agents it asks: see
+  [What it is allowed to do](#what-it-is-allowed-to-do).
+- **`tools` stays empty**: the agent runs no model, and uses none.
+- **To change who is asked, or a weight**, make a new template and a new
+  agent from it.
 
 ## Using it
 
-Send it a structured decision, as to any agent that takes them:
-
-```bash
-diverge run agents message '{"agent":{"name":"<name>"},"type":"structured_decisions","watch":true,
-  "content":[{"type":"text","text":"Review this pull request."}],
-  "questions":[
-    {"id":"verdict","type":"choice","instructions":[{"type":"text","text":"What should happen?"}],
-     "options":[{"value":"merge"},{"value":"revise"}]}
-  ]}'
-```
+Send it a structured decision, as to any agent that takes them.
 
 It asks every agent at once, and answers when all of them have
 answered or stopped. Two things come back, in this order:
 
 1. **A notification listing every agent asked**, in the order of your
-   arguments, and whether its answer counted:
+   arguments, whether its answer counted, and if not, why:
 
    ```json
    [{"type": "structured_decision", "template": "<agent template id>", "index": 0, "succeeded": true},
-    {"type": "voter", "template": "<agent template id>", "index": 1, "succeeded": false}]
+    {"type": "voter", "template": "<agent template id>", "index": 1, "succeeded": false,
+     "error": "it stopped without voting"}]
    ```
 
 2. **The answer**: for each question, the average of the answers that
@@ -264,13 +256,12 @@ What to know:
   as it takes.
 - **Decisions sent together are worked on together.** Each is answered
   as soon as its own agents have answered, whatever order that is.
-- **An agent's answer does not count** when it could not be reached,
-  refused the decision, stopped without answering or voting, or gave
-  answers that do not fit the questions. The others are averaged
-  without it. The notification does not say which of these it was: the
-  agent's own log does.
+- **An agent whose answer does not count is left out**, and the others
+  are averaged without it.
 - **If no answer counts, there is no answer**, and the run ends with an
-  error.
+  error that says why, for each agent.
+- **A request that an authorizer refuses is not made again** for that
+  decision. One that it could not decide on is made once more.
 - **A voter gives one pick for each question**, which counts as
   probability 1 for what it picked.
 - **A voter is told of a decision by this chat message**, word for
@@ -291,36 +282,38 @@ What to know:
 
 ## What it is allowed to do
 
-It asks for exactly what reaching the agents you listed takes:
+What its template's `authorizer` allows. It makes these requests, about
+the agents you listed and no others, and gives a justification with
+each:
 
-- to message each agent you listed on this civilization;
-- to relay to each civilization a `relay` begins with;
-- to use the API of the Vote tool it has, when a voter is on this
-  civilization.
+| request | what for |
+|---|---|
+| `agents/message`, to each `structured_decision` agent | to have it answer the decision |
+| `tools/list`, of each voter's tools | to find its Vote tool |
+| `tools/api`, to each voter's Vote tool | to put the decision in its queue, and get its vote |
+| `agents/message`, to each voter | to tell it that a decision is waiting |
+
+`"admin"` allows them, and everything else on your civilization. To allow
+it only these, name an authorizer tool of yours that does. With `"none"`
+the agent can ask nobody, and answers nothing.
 
 ## Agents on another civilization
 
 An agent on another civilization carries `relay`, the route to that civilization,
-written as in any request: the id of this civilization's record of it
-(`diverge run civilizations list`), then, for a civilization beyond it, the ids on
-the way. `template` and `index` are then the agent's on that civilization.
+written as in any request: the id of this civilization's record of it, then,
+for a civilization beyond it, the ids on the way. `template` and `index` are
+then the agent's on that civilization.
 
 ```json
 {"type": "voter", "template": "<agent template id>", "index": 2, "weight": 1, "relay": ["<civilization id>"]}
 ```
 
-On that civilization:
-
-- **A voter is given the Vote tool there**, by step 1, run on that
-  civilization.
-- **The account this civilization connects as needs these grants**: to
-  message each agent listed, and, for voters, to use the Vote tool's
-  API.
-
-  ```json
-  {"agents": {"actions": ["message"], "within": {"agents": [{"template": "<agent template id>", "index": 2}]}}}
-  {"tools": {"actions": ["api"], "within": {"tools": [{"template": "<tool template id>", "owner": "template"}]}}}
-  ```
+- **This agent's `authorizer`** must allow the requests above with that
+  `relay`.
+- **On that civilization**, so must the authorizer of the account this
+  civilization connects as.
+- **A voter is given the Vote tool there**, from a template made there with
+  the same digest.
 
 ## What it keeps
 
@@ -328,12 +321,15 @@ Nothing. Every decision is put to the agents afresh.
 
 ## If an agent's answer never counts
 
-| which agent | why | what to do |
+The notification says why:
+
+| what it says | why | what to do |
 |---|---|---|
-| a `voter` | It does not have the Vote tool, or has it from another template | Step 1 again, exactly as written |
-| a `voter` | It ends its turn without voting | Read its log; change its prompt so that it acts on the message |
-| a `structured_decision` agent | Its image does not take structured decisions, or not the images, audio or files this one carries | List it as a `voter` instead, and give it the Vote tool |
-| one on another civilization | The account this civilization connects as lacks a grant there | Give it the two grants above |
+| "not authorized to…", and what the authorizer said | An authorizer does not allow that request: this agent's, or on another civilization that of the account it is reached as | Allow it there |
+| "it does not have the Vote tool this agent works with" | The voter was not given the tool, or was given one of another digest. The same is said of a voter that does not exist | Step 1, with the digest exactly as written |
+| "it stopped without voting" | The voter ended its turn without voting | Read its log; change its prompt so that it acts on the message |
+| "it takes no structured decisions", or "it does not take images…" | Its image does not | List it as a `voter` instead, and give it the Vote tool |
+| "it takes no chat messages" | A voter must | List it as a `structured_decision` agent, if its image takes those |
 
 If the agent itself does not start, the error names what is wrong in
 its arguments: no agent listed, a weight that is not greater than zero,

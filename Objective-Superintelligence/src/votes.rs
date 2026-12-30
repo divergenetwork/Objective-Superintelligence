@@ -1,94 +1,76 @@
-//! The Vote tool's API, as the agent asks it.
+//! A voter's Vote tool's API, as the agent asks it.
 //!
 //! One request, `POST` [`PREFIX`], the API's root path itself, on the
 //! civilization's `tools api`, which carries it to the Vote tool's
 //! program and its answer back. The rules:
 //!
-//! 1. **[`post`] is `POST` [`PREFIX`]**, that path exactly, with the
-//!    voter and the decision:
-//!    `{"voter":{"template":…,"index":…},"content":[…],"questions":[…]}`,
-//!    its type `application/json` and its length stated. The body goes
-//!    out in pieces of at most [`CHUNK_SIZE`], each once the civilization has
+//! 1. **The body is the decision**: `{"content":[…],"questions":[…]}`,
+//!    its type `application/json` and its length stated. It goes out in
+//!    pieces of at most [`CHUNK_SIZE`], each once the civilization has
 //!    taken the one before it, and then its end.
-//! 2. **The head is the vote in.** The tool sends its head only once
-//!    the vote is in the voter's queue and its answer is waited for,
-//!    and [`post`] waits for it: `200` is the vote queued; any other
-//!    status is none.
-//! 3. **The body is the vote.** It stays empty until the voter votes,
-//!    is then `{"answers":{…}}`, and ends; [`answers`] reads it to its
-//!    end, however long. A body that ends empty is a vote that can no
-//!    longer come.
-//! 4. **Letting go of the answer is the cancellation.** The answer,
-//!    dropped before its finish, sends its request's cancel; the
-//!    civilization drops the request to the tool, and the tool takes the
-//!    vote out of the voter's queue. That is the one way a vote is
-//!    cancelled: no request is sent for it.
-//! 5. **The tool is reached where the voter is.** The request names
-//!    the tool by its template's id, which is one on every civilization, and
-//!    carries the voter's `relay`: none for a voter on this civilization,
-//!    and for one on another the route to it, so that the civilization the
-//!    route ends at serves it, from the tool the voter has there.
-//! 6. **What did not reach the tool is said as nothing.** A request
-//!    that could not be opened, whose body could not be written, that
-//!    the civilization refused (no such tool, forbidden, no API, its error),
-//!    or whose answer broke off is no answer, and the voter's outcome
-//!    is then a failure; why is not said. The civilization refuses a request
-//!    by answering it and finishing it, before it reads the body: the
-//!    rest of the body is then not sent, and the answer is read for
-//!    what it is.
-//! 7. **A connection found dead is forgotten, so the next decision
-//!    dials.** It is found dead where the request could not be opened
-//!    on it, where a piece of its body or its end could not be written
-//!    because the connection failed, and where its answer broke off
-//!    because the connection went away, before its head or in its body.
-//!    A body cut short because the civilization had already finished the
-//!    request finds nothing wrong with the connection: the answer says
-//!    what came of the request. The request that found it dead is still
-//!    no answer, by rule 6; only the next decision dials again.
-//! 8. **Nothing is timed and nothing is tried again.** The answer's
-//!    body is relayed as it arrives, so the wait lasts as long as the
-//!    vote takes.
+//! 2. **The head is the decision in the queue.** The tool sends its head
+//!    only then, and [`post`] waits for it: any status but `200` is a
+//!    refusal of the tool's, and its body says why.
+//! 3. **The answer's body is the vote.** It stays empty until the voter
+//!    votes, is then `{"answers":{…}}`, and ends; [`answers`] reads it
+//!    to its end, however long that takes.
+//! 4. **Letting go of the answer is the cancellation.** Dropped before
+//!    its finish, it sends its request's cancel, and the tool takes the
+//!    decision out of the queue. That is the one way a vote is
+//!    cancelled.
+//! 5. **A refusal may come before the body is out.** The civilization
+//!    answers and finishes the request then, and the rest of the body
+//!    cannot be sent. That says nothing of why: the answer does, so it
+//!    is read whatever became of the body.
 
 use diverge_sdk::CHUNK_SIZE;
-use diverge_sdk::civilization::client::StreamError;
 use diverge_sdk::civilization::endpoints::tools::api;
 use diverge_sdk::civilization::endpoints::tools::api::client::execute::{Api, ExecuteStream};
 use diverge_sdk::civilization::endpoints::tools::api::server::response::Frame;
 use diverge_sdk::civilization::reference;
 use diverge_sdk::shared::containers::api::request::{Head, PREFIX};
 use diverge_sdk::shared::containers::structured_decisions::{Answer, Question};
-use diverge_sdk::wire::client::handle::{Handle, SendError};
+use diverge_sdk::wire::client::handle::SendError;
 use futures_util::StreamExt as _;
 use indexmap::IndexMap;
 use rmcp::model::ContentBlock;
-use serde::Deserialize;
-use serde_json::json;
+use serde::{Deserialize, Serialize};
 
 use crate::arguments::Agent;
 use crate::civilization::Civilization;
+use crate::fault::{Fault, said};
 
-/// A voter's answers to one decision, each by its question's id.
-pub type Answers = IndexMap<String, Answer>;
+/// Why the tool's API is asked, as the request says it.
+const QUEUEING: &str = "To put a structured decision in this voter's queue.";
+
+/// What the agent is refused, where the API is.
+const DOING: &str = "use this agent's Vote tool";
+
+/// The request's body: rule 1.
+#[derive(Serialize)]
+struct Asked<'a> {
+    content: &'a [ContentBlock],
+    questions: &'a [Question],
+}
 
 /// What the answer's body is, when it is a vote.
 #[derive(Deserialize)]
 struct Voted {
-    /// The voter's answers.
-    answers: Answers,
+    /// The voter's answers, each by its question's id.
+    answers: IndexMap<String, Answer>,
 }
 
-/// Rules 1 and 2: the decision queued for `voter` in the Vote tool
-/// `tool`, reached by rule 5, and the answer, its head in, its body
-/// still to be read; none where it got no `200`, by rule 6, and the
-/// connection forgotten where it was found dead, by rule 7.
-pub async fn post(civilization: &Civilization, handle: &Handle, tool: &reference::Tool, voter: &Agent, content: &[ContentBlock], questions: &[Question]) -> Option<ExecuteStream> {
-    let body = json!({
-        "voter": { "template": voter.template(), "index": voter.index() },
-        "content": content,
-        "questions": questions,
-    })
-    .to_string();
-    let request = api::client::request::Frame {
+/// The decision as [`post`] sends it: rule 1.
+pub fn body(content: &[ContentBlock], questions: &[Question]) -> Result<Vec<u8>, String> {
+    serde_json::to_vec(&Asked { content, questions }).map_err(|error| format!("the decision could not be written: {error}"))
+}
+
+/// Rules 1, 2 and 5: the decision `body` put in the queue of `tool`,
+/// the Vote tool of `voter`; the answer, its head in, its body still to
+/// be read.
+pub async fn post(civilization: &Civilization, tool: &reference::Tool, voter: &Agent, body: &[u8]) -> Result<ExecuteStream, Fault> {
+    let request = &api::client::request::Frame {
+        justification: Some(QUEUEING.to_owned()),
         tool: tool.clone(),
         head: Head {
             method: "POST".to_owned(),
@@ -97,42 +79,24 @@ pub async fn post(civilization: &Civilization, handle: &Handle, tool: &reference
         },
         relay: voter.relay(),
     };
-    let (mut answer, way) = match api::client::execute::execute(handle, &request).await {
-        Ok(opened) => opened,
-        Err(_) => {
-            // Rule 7.
-            civilization.forget().await;
-            return None;
-        }
-    };
-    match send(&way, body.as_bytes()).await {
-        // Rule 6: a request the civilization has finished is read for its
-        // answer.
-        Ok(()) | Err(SendError::Scope) => {}
-        Err(SendError::Connection(_) | SendError::Router) => {
-            // Rule 7.
-            civilization.forget().await;
-            return None;
-        }
-    }
-    match answer.next().await {
-        // Rule 2.
-        Some(Ok(Frame::Head(head))) if head.status == 200 => Some(answer),
-        Some(Err(StreamError::Closed)) => {
-            // Rule 7.
-            civilization.forget().await;
-            None
-        }
-        // Rules 2 and 6.
-        _ => None,
-    }
+    let (mut answer, way) = civilization.open(|handle| async move { api::client::execute::execute(&handle, request).await }).await?;
+    // Rule 5.
+    let _ = send(&way, body).await;
+    Err(match answer.next().await {
+        Some(Ok(Frame::Head(head))) if head.status == 200 => return Ok(answer),
+        Some(Ok(Frame::Head(head))) => Fault::Settled(format!("its Vote tool did not take the decision ({}): {}", head.status, text(answer).await)),
+        Some(Ok(Frame::Unauthorized)) => Fault::refused(DOING, None),
+        Some(Ok(Frame::UnauthorizedWithMessage(message))) => Fault::refused(DOING, Some(message)),
+        Some(Ok(Frame::UnauthorizedWithError(error))) => Fault::undecided(DOING, &error),
+        Some(Ok(Frame::NotFound)) => Fault::Settled("it no longer has its Vote tool".to_owned()),
+        Some(Ok(Frame::NoApi)) => Fault::Settled("its Vote tool has no API".to_owned()),
+        Some(Ok(Frame::Error(error))) => Fault::Settled(format!("its Vote tool could not be used: {}", said(&error))),
+        Some(Ok(Frame::Body(_))) | None => Fault::Settled("its Vote tool gave no answer".to_owned()),
+        Some(Err(error)) => Fault::broken(error),
+    })
 }
 
-/// Rule 1: the body, in pieces of at most [`CHUNK_SIZE`], each sent
-/// once the civilization has taken the one before it, and then its end. The
-/// first piece, or the end, that could not be written stops it, and
-/// why is the answer: the connection's failure, or the request's scope
-/// already finished, by rules 6 and 7.
+/// Rule 1: the body, and then its end.
 async fn send(way: &Api, body: &[u8]) -> Result<(), SendError> {
     for piece in body.chunks(CHUNK_SIZE) {
         way.body(piece).await?;
@@ -140,25 +104,29 @@ async fn send(way: &Api, body: &[u8]) -> Result<(), SendError> {
     way.end().await
 }
 
-/// Rule 3: the vote the answer's body carries, read to its end; none
-/// where the body ended empty, broke off, by an error of the civilization's
-/// or of the stream's, or is not a vote. The answer is taken, so that
-/// this, dropped unfinished, lets go of it, by rule 4. A body that
-/// broke off because the connection went away forgets it, by rule 7.
-pub async fn answers(civilization: &Civilization, mut answer: ExecuteStream) -> Option<Answers> {
+/// An answer's body as text, as much of it as comes.
+async fn text(mut answer: ExecuteStream) -> String {
     let mut body = Vec::new();
-    while let Some(frame) = answer.next().await {
-        let bytes = match frame {
-            Ok(Frame::Body(bytes)) => bytes,
-            Err(StreamError::Closed) => {
-                // Rule 7.
-                civilization.forget().await;
-                return None;
-            }
-            _ => return None,
-        };
+    while let Some(Ok(Frame::Body(bytes))) = answer.next().await {
         body.extend_from_slice(&bytes);
     }
-    // An empty body is no JSON, and so no vote.
-    serde_json::from_slice::<Voted>(&body).ok().map(|voted| voted.answers)
+    String::from_utf8_lossy(&body).into_owned()
+}
+
+/// Rule 3: the vote the answer's body carries, read to its end; or why
+/// there is none. The answer is taken, so that this, dropped unfinished,
+/// lets go of it, by rule 4.
+pub async fn answers(mut answer: ExecuteStream) -> Result<IndexMap<String, Answer>, String> {
+    let mut body = Vec::new();
+    while let Some(frame) = answer.next().await {
+        match frame {
+            Ok(Frame::Body(bytes)) => body.extend_from_slice(&bytes),
+            Ok(Frame::Error(error)) => return Err(format!("its Vote tool stopped before the vote came: {}", said(&error))),
+            _ => return Err("the connection to its Vote tool was lost before the vote came".to_owned()),
+        }
+    }
+    if body.is_empty() {
+        return Err("its Vote tool stopped before the vote came".to_owned());
+    }
+    serde_json::from_slice::<Voted>(&body).map(|voted| voted.answers).map_err(|error| format!("its Vote tool's answer is not a vote: {error}"))
 }

@@ -10,18 +10,16 @@
 //! - **A structured decision agent** is sent the decision as a
 //!   message, watched, and its answer is read from its log: see
 //!   [`ask`].
-//! - **A voter** has the decision put in its queue in the
-//!   Objective-Superintelligence-Vote tool of the civilization it is on,
-//!   by one request on that tool's API, and is told so by a message,
-//!   watched; its vote comes back as that request's answer: see
-//!   [`voters`] and [`votes`].
+//! - **A voter** has an Objective-Superintelligence-Vote tool of its
+//!   own, which is found among its tools: see [`vote_tool`]. The
+//!   decision is put in that tool's queue, by one request on its API,
+//!   and the voter is told so by a message, watched; its vote comes
+//!   back as that request's answer: see [`voters`] and [`votes`].
 //!
-//! It then states, in one notification, every agent asked and whether
-//! its answer counted, and answers every question with the average of
-//! the answers that did, each weighed by its agent's weight: see
-//! [`run`] and [`average`]. The Vote tool is its one dependency,
-//! declared only where some voter is on this civilization: see
-//! [`dependency`] and [`register`].
+//! It then states, in one notification, every agent asked, whether its
+//! answer counted, and why not, and answers every question with the
+//! average of the answers that did, each weighed by its agent's weight:
+//! see [`run`] and [`average`].
 //!
 //! The program is an HTTP server on the container's loopback, at the
 //! port [`diverge_sdk::container_proxy::inside::port()`] names, and
@@ -42,13 +40,13 @@ mod arguments;
 mod ask;
 mod average;
 mod civilization;
-mod dependency;
 mod failure;
-mod outcome;
-mod permissions;
+mod fault;
+mod message;
 mod register;
 mod run;
 mod shuffle;
+mod vote_tool;
 mod voters;
 mod votes;
 
@@ -100,13 +98,15 @@ fn schema() {
 /// proxy is the only thing that dials it, and it is beside it. Every
 /// run shares one [`Civilization`], so the connection to the civilization is made
 /// once, when a run first needs it, and made again only after it is
-/// found dead.
+/// found dead. A decision is taken whatever its size: it may hold images,
+/// audio and files, and axum's default would refuse one past 2 MB.
 async fn serve() {
     let civilization = Arc::new(Civilization::default());
     let app = axum::Router::new()
         .route("/register", axum::routing::post(register::register))
         .route("/run", axum::routing::post(run::run))
         .route("/enqueue", axum::routing::post(run::enqueue))
+        .layer(axum::extract::DefaultBodyLimit::disable())
         .with_state(civilization);
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", diverge_sdk::container_proxy::inside::port())).await.expect("the port could not be bound");
     axum::serve(listener, app).await.expect("the server stopped unexpectedly");

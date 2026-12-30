@@ -54,12 +54,12 @@ A first image that is not released again keeps its digest, and nothing is writte
 
 ### `objective-superintelligence-vote`, then `objective-superintelligence`
 
-The agent declares the Vote tool by the Vote tool's digest.
+The agent finds a voter's Vote tool by the Vote tool image's digest.
 
 Its digest is written in:
 
-- `VOTE_DIGEST`, in `Objective-Superintelligence/src/dependency.rs`
-- the Vote tool's digest in the example template, in `Objective-Superintelligence/.diverge/DIVERGE.md`
+- `VOTE_DIGEST`, in `Objective-Superintelligence/src/vote_tool.rs`
+- the Vote tool's digest in the tool template, in `Objective-Superintelligence/.diverge/DIVERGE.md`, which a test holds to `VOTE_DIGEST`
 - and, for each image released, the table of images, versions and digests in `README.md`
 
 ## When a release fails

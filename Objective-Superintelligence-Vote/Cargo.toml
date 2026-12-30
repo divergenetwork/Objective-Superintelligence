@@ -1,9 +1,9 @@
 [package]
 name = "objective-superintelligence-vote"
-version = "1.0.4"
+version = "1.0.5"
 edition = "2024"
 authors = ["Objective Artificial Intelligence, Inc."]
-description = "The Diverge tool container the Objective-Superintelligence agent's voters vote through: keeps each voter's queue of structured decisions, and takes its votes"
+description = "The Diverge tool container the Objective-Superintelligence agent's voters vote through: keeps one voter's queue of structured decisions, and takes its votes"
 license = "MIT"
 repository = "https://github.com/divergenetwork/Objective-Superintelligence"
 publish = false
@@ -14,10 +14,10 @@ path = "src/main.rs"
 
 [dependencies]
 # The SDK, from crates.io: the container's contract with the
-# proxy beside it (registration, Postgres), the caller the civilization
+# proxy beside it (registration), the caller the civilization
 # attests on every MCP request, and a structured decision's questions
 # and answers.
-diverge-sdk = { version = "1.1.2" }
+diverge-sdk = { version = "1.1.3" }
 # The program's door: an HTTP server on the loopback the proxy dials,
 # `/register`, the MCP server at `/mcp`, and the API at `/api`.
 axum = { version = "0.8.9" }
@@ -35,9 +35,9 @@ futures-util = { version = "0.3.34", default-features = false, features = ["std"
 indexmap = { version = "2.14.2", features = ["serde"] }
 # A vote's probabilities: 1 for what was picked, 0 for the rest.
 rust_decimal = { version = "1.43.0", features = ["serde-float"] }
-# The voters' queues: the tool's database, through the proxy's
-# loopback pgwire.
-sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }
-# The runtime under the listener, the lazily made pool, the task each
-# call and each vote put in runs on, and the wait for a vote.
+# The runtime under the listener, the queue's lock, and the wait for a
+# vote.
 tokio = { version = "1.54.1", default-features = false, features = ["net", "rt-multi-thread", "sync"] }
+
+[dev-dependencies]
+tokio = { version = "1.54.1", default-features = false, features = ["macros", "rt"] }

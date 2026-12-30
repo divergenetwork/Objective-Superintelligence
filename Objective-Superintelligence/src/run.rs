@@ -29,7 +29,7 @@
 //!    that fits, or answers too large to average — has no answers in
 //!    place of step 4.3. No answer is made up. Once the run ends, one
 //!    fatal notification names each such decision by its key, and
-//!    says why.
+//!    says why: where no answer counts, why each agent's does not.
 //! 6. **The run ends at its last look**: once no decision is being
 //!    worked on, under the lock every `POST /enqueue` takes, it takes
 //!    a decision still queued, or closes. A `POST /enqueue` after the
@@ -50,7 +50,6 @@ use axum::response::sse::{Event, KeepAlive, Sse};
 use diverge_sdk::container_proxy::inside::agent::{enqueue, run};
 use diverge_sdk::provider::endpoints::containers::agents::run::server::response::{AgenticLoopChunk, NotificationChunk, StructuredDecisionsResponseChunk, UserStructuredDecisionsChunk};
 use diverge_sdk::shared::containers::structured_decisions::{Decision, Question};
-use diverge_sdk::wire::client::handle::Handle;
 use futures_util::future::join_all;
 use futures_util::stream::FuturesUnordered;
 use futures_util::{Stream, StreamExt as _};
@@ -60,9 +59,9 @@ use serde_json::{Value, json};
 
 use crate::arguments::Agent;
 use crate::ask::ask;
-use crate::average::{average, counts};
+use crate::average::{Outcome, average, uncounted};
 use crate::civilization::Civilization;
-use crate::outcome::Outcome;
+use crate::failure::Failure;
 use crate::register;
 use crate::voters::poll;
 
@@ -185,7 +184,10 @@ async fn decide(civilization: Arc<Civilization>, registered: &'static register::
                 meta: None,
             })
         })
-        .map_err(|failure| failure.to_string());
+        .map_err(|failure| match failure {
+            Failure::NoAnswers => format!("{failure}{}", reasons(&registered.agents, &decision.questions, &outcomes)),
+            Failure::Overflow => failure.to_string(),
+        });
     (decision.key, tallied, last)
 }
 
@@ -205,27 +207,32 @@ pub async fn enqueue(Json(request): Json<enqueue::request::Request>) -> Result<S
 /// in the arguments' order. The agents do not wait on one another, and
 /// one's failure is its own outcome and not the decision's. The rules:
 ///
-/// 1. **One connection to the civilization** carries every agent's requests:
-///    the one held, or one dialled now. Where none can be dialled,
-///    every agent's outcome is a failure.
-/// 2. **A structured decision agent is asked by a message**: see
+/// 1. **A structured decision agent is asked by a message**: see
 ///    [`ask`].
-/// 3. **A voter is asked through its queue** in the Vote tool, and
+/// 2. **A voter is asked through the queue** of its Vote tool, and
 ///    told of it by a message: see [`poll`].
 async fn outcomes(civilization: &Civilization, registered: &register::Registered, decision: &Decision) -> Vec<Outcome> {
-    // Rule 1.
-    let Ok(handle) = civilization.handle().await else {
-        return vec![Outcome::Failure; registered.agents.len()];
-    };
-    join_all(registered.agents.iter().map(|agent| one(civilization, &handle, registered, agent, decision))).await
+    join_all(registered.agents.iter().map(|agent| one(civilization, agent, decision))).await
 }
 
-/// One agent's outcome, by its kind: rules 2 and 3 of [`outcomes`].
-async fn one(civilization: &Civilization, handle: &Handle, registered: &register::Registered, agent: &Agent, decision: &Decision) -> Outcome {
+/// One agent's outcome, by its kind.
+async fn one(civilization: &Civilization, agent: &Agent, decision: &Decision) -> Outcome {
     match agent {
-        Agent::StructuredDecision { .. } => ask(civilization, handle, agent, &decision.content, &decision.questions).await,
-        Agent::Voter { .. } => poll(civilization, handle, &registered.vote, agent, &decision.content, &decision.questions).await,
+        // Rule 1.
+        Agent::StructuredDecision { .. } => ask(civilization, agent, &decision.content, &decision.questions).await,
+        // Rule 2.
+        Agent::Voter { .. } => poll(civilization, agent, &decision.content, &decision.questions).await,
     }
+}
+
+/// Rule 5 of the module: why each agent's answer does not count, one to
+/// a line.
+fn reasons(agents: &[Agent], questions: &[Question], outcomes: &[Outcome]) -> String {
+    agents
+        .iter()
+        .zip(outcomes)
+        .filter_map(|(agent, outcome)| uncounted(questions, outcome).map(|why| format!("\n- {} {} of the template {}: {why}", agent.kind(), agent.index(), agent.template())))
+        .collect()
 }
 
 /// The message of rule 4.2's notification: a JSON array, one entry
@@ -235,11 +242,10 @@ async fn one(civilization: &Civilization, handle: &Handle, registered: &register
 /// 1. **Flat.** The array is the whole message: no `kind`, and nothing
 ///    around it.
 /// 2. **`succeeded` is whether the agent's answer counted** in the
-///    average, as [`counts`] states it: it answered, and its answer
-///    fits every question. A failure, and an answer that does not
-///    fit, are both `false`, and which is not said.
+///    average, as [`uncounted`] states it: it answered, and its answer
+///    fits every question. One that did not has an `error`, why.
 fn tally(agents: &[Agent], questions: &[Question], outcomes: &[Outcome]) -> Value {
-    Value::Array(agents.iter().zip(outcomes).map(|(agent, outcome)| agent.tallied(counts(questions, outcome))).collect())
+    Value::Array(agents.iter().zip(outcomes).map(|(agent, outcome)| agent.tallied(uncounted(questions, outcome))).collect())
 }
 
 /// A chunk as one event's data; none for a chunk that cannot be
@@ -254,6 +260,26 @@ mod tests {
 
     fn decision() -> enqueue::request::Request {
         serde_json::from_value(json!({ "type": "structured_decisions", "key": "k", "content": [], "questions": [] })).expect("a decision")
+    }
+
+    /// The tally and the reasons say of each agent whether its answer
+    /// counted, and why not.
+    #[test]
+    fn an_answer_that_does_not_count_says_why() {
+        let agents: Vec<Agent> = serde_json::from_value(json!([
+            { "type": "voter", "template": "9f2c", "index": 2, "weight": 1.0 },
+            { "type": "structured_decision", "template": "77aa", "index": 0, "relay": ["abc"], "weight": 1.0 },
+            { "type": "voter", "template": "9f2c", "index": 3, "weight": 1.0 },
+        ]))
+        .expect("agents");
+        let questions: Vec<Question> = serde_json::from_value(json!([{ "type": "noul", "id": "q", "instructions": [] }])).expect("questions");
+        let answer = serde_json::from_value(json!({ "q": { "noul": 1 } })).expect("an answer");
+        let outcomes = [Err("ask Ronald first".to_owned()), Ok(answer), Ok(Default::default())];
+        assert_eq!(
+            tally(&agents, &questions, &outcomes).to_string(),
+            r#"[{"type":"voter","template":"9f2c","index":2,"succeeded":false,"error":"ask Ronald first"},{"type":"structured_decision","template":"77aa","index":0,"relay":["abc"],"succeeded":true},{"type":"voter","template":"9f2c","index":3,"succeeded":false,"error":"its answers do not fit the questions"}]"#
+        );
+        assert_eq!(reasons(&agents, &questions, &outcomes), "\n- voter 2 of the template 9f2c: ask Ronald first\n- voter 3 of the template 9f2c: its answers do not fit the questions");
     }
 
     /// Rules 1 and 6: a chat is refused; a decision with no run open is

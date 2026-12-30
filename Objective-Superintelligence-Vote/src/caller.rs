@@ -1,4 +1,4 @@
-//! Who is calling, and so whose queue `get` and `vote` work on.
+//! Who is calling.
 
 use diverge_sdk::civilization::key;
 use diverge_sdk::shared::mcp::attestation::{self, Caller};
@@ -6,19 +6,16 @@ use rmcp::RoleServer;
 use rmcp::model::{MetaObject, RequestMetaObject};
 use rmcp::service::RequestContext;
 
-/// The agent calling, whose queue `get` and `vote` work on; or none,
-/// for a caller that has no queue. The rules:
+/// The agent calling, or none for a caller that is no agent. The rules:
 ///
 /// 1. **Only the attestation counts.** The caller is read from the
 ///    civilization's stamp under its key of the request's `_meta`, never
 ///    from anything the request says of itself.
-/// 2. **Every agent is served, with its key**: its template and index,
-///    which name its queue. Its image plays no part: every agent that
-///    has the tool has a queue in it.
-/// 3. **Everyone else has no key**: a client over a connect, a tool,
-///    and a request with no attestation or one that does not read as a
+/// 2. **An agent has a key**: its template and index.
+/// 3. **Everyone else has none**: a client over a connect, a tool, and
+///    a request with no attestation or one that does not read as a
 ///    caller. It is listed `get` and `vote` all the same, and each call
-///    fails: it has no queue.
+///    fails.
 pub fn agent(context: &RequestContext<RoleServer>, own: Option<&RequestMetaObject>) -> Option<key::Agent> {
     match attestation::request(meta(context, own)) {
         // Rule 2.

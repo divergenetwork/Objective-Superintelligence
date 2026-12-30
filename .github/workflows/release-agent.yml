@@ -6,8 +6,8 @@
 # `release-image.yml`.
 #
 # Release the Vote tool first, and put its digest in `VOTE_DIGEST`, in
-# `Objective-Superintelligence/src/dependency.rs`: the agent names the
-# Vote tool by digest, so an agent is released only after the Vote tool
+# `Objective-Superintelligence/src/vote_tool.rs`: the agent finds a
+# voter's Vote tool by digest, so an agent is released only after the Vote tool
 # it is for.
 
 name: release agent

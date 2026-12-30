@@ -1,20 +1,18 @@
-//! `objective-superintelligence-vote`, as a tool container: the
-//! voters' queues of structured decisions, and their votes.
+//! `objective-superintelligence-vote`, as a tool container: one voter's
+//! queue of structured decisions, and its votes.
 //!
-//! The Objective-Superintelligence agent puts a decision to a voter
-//! through the tool's API, in one request, `POST /api`: it puts a vote
-//! in the voter's queue, its answer is the vote once the voter makes
-//! it, and letting go of it before then cancels the vote. See [`api`].
-//! Telling the voter that a decision waits is the agent's work, not
-//! the tool's.
+//! The tool is one agent's own. The Objective-Superintelligence agent
+//! puts a decision to that agent, a voter, through the tool's API, in
+//! one request, `POST /api`: it puts the decision in the queue, its
+//! answer is the vote once the voter makes it, and letting go of it
+//! before then takes the decision out. See [`api`] and [`queue`].
+//! Telling the voter that a decision waits is the agent's work, not the
+//! tool's.
 //!
-//! Every agent that has the tool is served two tools over MCP,
-//! on its own queue, which its template and index name as the civilization
-//! attests them: `get`, the next decision in its queue, and `vote`,
-//! its vote on one. See [`caller`].
+//! The voter is served two tools over MCP: `get`, the next decision in
+//! its queue, and `vote`, its vote on one.
 //!
-//! The tool takes no argument, and asks the civilization for nothing: it
-//! keeps the queues, and is called.
+//! The tool takes no argument, and asks the civilization for nothing.
 //!
 //! The program is an HTTP server on the container's loopback, at the
 //! port [`diverge_sdk::container_proxy::inside::port()`] names, and
@@ -23,25 +21,18 @@
 //! `--schema`, the program's one argument, prints the JSON Schema of
 //! the arguments it takes, which is the `schema` of the image's
 //! `/.diverge/DIVERGE.md` frontmatter.
-//!
-//! # Nothing of the proxy's is counted on at the start
-//!
-//! The host injects the proxy at runtime, and it may not be up when
-//! the program starts. So the database is reached when a call first
-//! needs it, and kept.
 
 mod api;
 mod arguments;
 mod caller;
 mod failure;
 mod get;
+mod queue;
 mod random;
 mod register;
 mod server;
 mod shuffle;
-mod store;
 mod vote;
-mod waiters;
 
 use std::io::Write as _;
 use std::sync::Arc;
@@ -94,9 +85,8 @@ fn schema() {
 /// The server, for the container's life, bound on the loopback: the
 /// proxy is the only thing that dials it, and it is beside it. Every
 /// MCP session the proxy opens shares one [`Server`], and the API's
-/// route shares its state, so the database pool is made once and a
-/// vote made over MCP reaches the request that waits for it. The
-/// rules:
+/// route shares its state, so a vote made over MCP reaches the request
+/// that waits for it. The rules:
 ///
 /// 1. **No MCP session ends for being idle, and none for being slow
 ///    to begin.** rmcp's defaults end a session after five minutes in
@@ -109,8 +99,7 @@ fn schema() {
 ///    images, audio and files, so `POST /api` reads its body with no
 ///    limit, where axum's default would refuse one past 2 MB.
 /// 3. **A `POST /api` waits as long as the vote takes.** Nothing times
-///    it out: it ends with the vote, with its caller, or where no vote
-///    can come.
+///    it out: it ends with the vote, or with its caller.
 async fn serve() {
     let server = Server::default();
     let state = server.state();

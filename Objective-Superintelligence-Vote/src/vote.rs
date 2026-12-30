@@ -2,7 +2,6 @@
 
 use std::collections::HashMap;
 
-use diverge_sdk::civilization::key;
 use diverge_sdk::shared::containers::structured_decisions;
 use diverge_sdk::shared::containers::structured_decisions::{Answer, Question};
 use rust_decimal::Decimal;
@@ -10,9 +9,8 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::failure::Failure;
+use crate::queue::Answers;
 use crate::server::State;
-use crate::store::queue;
-use crate::waiters::Answers;
 
 /// The tool's name.
 pub const NAME: &str = "vote";
@@ -89,51 +87,12 @@ impl Vote {
     }
 }
 
-/// Take the caller's vote on the decision `id`. The rules:
-///
-/// 1. **The decision is the caller's, and open.** `id` names an entry
-///    of the caller's own queue. One that is another agent's, or is
-///    gone, is no decision to the caller. An entry is gone once the
-///    caller has voted on it, or once the agent that put it there has
-///    stopped waiting for the vote.
-/// 2. **The vote answers the questions**, as [`answers`] holds it to.
-///    A vote that does not is refused, and the entry is left where it
-///    is, so the caller can vote again.
-/// 3. **The vote takes the entry out.** Only then is it handed to the
-///    API's request that waits for it. An entry already taken out, and
-///    a vote no request waits for, are a decision that has closed:
-///    either way the entry is gone, and the vote goes nowhere.
-/// 4. **A take the store fails lets the request go.** Where the store
-///    fails while the entry is taken out, the entry may be gone or
-///    still there, and the vote is not handed. The waiter leaves, so
-///    the request that waits for the vote ends with an empty body, and
-///    takes the entry out as it ends, where it is still there: see
-///    rule 5 of [`api::post`](crate::api::post). Kept waiting, that
-///    request would wait for a vote that can no longer come.
-pub async fn call(state: &State, caller: &key::Agent, parameters: Parameters) -> Result<Voted, Failure> {
-    let closed = || Failure::NoDecision(parameters.id.clone());
-    // Rule 1.
-    let entry = queue::parsed(&parameters.id).ok_or_else(closed)?;
-    let pool = state.store.pool(&state.client).await?;
-    let questions = queue::questions(pool, entry, &caller.template, caller.index).await?.ok_or_else(closed)?;
-    let questions: Vec<Question> = serde_json::from_str(&questions).map_err(|error| Failure::Store(error.to_string()))?;
-    // Rule 2.
-    let answers = answers(&questions, &parameters.answers)?;
-    // Rule 3.
-    let taken = match queue::claim_for(pool, entry, &caller.template, caller.index).await {
-        Ok(taken) => taken,
-        // Rule 4.
-        Err(error) => {
-            state.waiters.leave(entry).await;
-            return Err(error.into());
-        }
-    };
-    if !taken {
-        return Err(closed());
-    }
-    if !state.waiters.hand(entry, answers).await {
-        return Err(closed());
-    }
+/// Take the voter's vote on the decision `id`: see
+/// [`Queue::vote`](crate::queue::Queue::vote). A vote that does not
+/// answer the questions, as [`answers`] holds it to, is refused, and
+/// can be made again.
+pub async fn call(state: &State, parameters: Parameters) -> Result<Voted, Failure> {
+    state.queue.vote(&parameters.id, |questions| answers(questions, &parameters.answers)).await?;
     Ok(Voted {})
 }
 

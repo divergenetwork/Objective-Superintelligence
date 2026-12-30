@@ -14,7 +14,7 @@ of its own that says how to set it up and use it:
 | image | what it is |
 |---|---|
 | [`Objective-Superintelligence`](Objective-Superintelligence/.diverge/DIVERGE.md) | The agent. You give it a list of agents and a weight for each, on its own civilization or on others. It takes structured decisions only, no chat. |
-| [`Objective-Superintelligence-Vote`](Objective-Superintelligence-Vote/.diverge/DIVERGE.md) | The Vote tool. You give it to any agent that is to vote: with it, an agent that takes no structured decisions can still be asked. It takes no arguments. |
+| [`Objective-Superintelligence-Vote`](Objective-Superintelligence-Vote/.diverge/DIVERGE.md) | The Vote tool. You give it to any agent that is to vote: with it, an agent that takes no structured decisions can still be asked. Each voter has one of its own. It takes no arguments. |
 
 ## How a decision is answered
 
@@ -25,8 +25,9 @@ of its own that says how to set it up and use it:
      it came;
    - a voter is told that a decision is waiting, reads it with the Vote
      tool and votes: one pick for each question.
-3. The agent says which agents' answers counted, and answers each
-   question with the average of those, each weighed by its weight.
+3. The agent says which agents' answers counted, and why any did not,
+   and answers each question with the average of those that did, each
+   weighed by its weight.
 
 Nothing is timed: the decision is answered once every agent has
 answered or stopped. An agent that could not be reached, did not
@@ -39,45 +40,34 @@ What follows is for building and releasing the images. Using them
 takes nothing below this line but the table of digests.
 
 The agent's image holds the Vote tool's digest, `VOTE_DIGEST` in
-`Objective-Superintelligence/src/dependency.rs`, and declares the tool
-by it. The Vote tool's image holds nothing of the agent, and takes no
-argument. So the Vote tool is built and released first, and the agent
-second.
+`Objective-Superintelligence/src/vote_tool.rs`, and finds a voter's Vote
+tool by it. The Vote tool's image holds nothing of the agent. So the
+Vote tool is built and released first, and the agent second.
 
 | image | registry repository | version | digest |
 |---|---|---|---|
 | `Objective-Superintelligence-Vote` | `registry.diverge.network/diverge/objective-superintelligence-vote` | 1.0.4 | `sha256:65d9d005007efb840a49094e62945e852f8c2970914ea16f2349a27c00465764` |
 | `Objective-Superintelligence` | `registry.diverge.network/diverge/objective-superintelligence` | 1.0.4 | `sha256:55a584b12746a0b51dcce883fb91f32b8290f5ac996d2c91de47ba394310330c` |
 
-The agent 1.0.3 is built with the Vote tool 1.0.3. Both are built for
-Diverge 1.1.1. A voter is given the Vote tool of the digest its agent's
-image names.
+Both are built for Diverge 1.1.2. A voter is given the Vote tool of the
+digest its agent's image names.
 
 A digest is only usable on a provider whose Store holds that image, or
-that can fetch it. The agent names the Vote tool's registry repository
-beside its digest, so a provider that does not hold the tool pulls it
-from there. On another host, build both.
+that can fetch it from a registry its template names.
 
 ## Building
 
 Each folder is a Rust crate with its own `Containerfile`, whose build
 context is that folder. The crates take the Diverge SDK from
 crates.io, so a build needs the network and nothing beside its folder.
-Build the Vote tool first, with Diverge itself:
+Build the Vote tool first, with `images/build`, or with any other
+builder of a `Containerfile`.
 
-```bash
-diverge run images build '{"provider": <provider identity>,
-  "containerfile": "<the text of Objective-Superintelligence-Vote/Containerfile>",
-  "context": {"volume": "<a volume holding this repository>", "path": ["Objective-Superintelligence-Vote"]},
-  "platforms": ["linux/amd64"]}'
-# … {"built":{"digest":"sha256:…","bytes":…}}
-```
-
-Put that digest in `VOTE_DIGEST`, in
-`Objective-Superintelligence/src/dependency.rs`, and build the agent
-the same way with `"path": ["Objective-Superintelligence"]`. The agent's digest is
-what an agent template names as its image, and the Vote tool's is what
-each of its voters is given.
+Put the digest it gets in `VOTE_DIGEST`, in
+`Objective-Superintelligence/src/vote_tool.rs`, and in the tool template
+of the agent's `DIVERGE.md`, which a test holds to it. Then build the
+agent the same way. The agent's digest is what an agent template names as
+its image, and the Vote tool's is what each of its voters is given.
 
 ## Releasing
 
@@ -111,12 +101,8 @@ released first, because the agent holds the Vote tool's digest:
 1. Run **release vote**. Its summary states the Vote tool image's
    digest.
 2. Put that digest in `VOTE_DIGEST`, in
-   `Objective-Superintelligence/src/dependency.rs`, and in the
-   tool template the agent's own `DIVERGE.md` shows, and commit. Where
-   the Vote tool is published is in the agent's code, which names
-   `registry.diverge.network/diverge/objective-superintelligence-vote`
-   beside the digest when it declares the tool.
-
+   `Objective-Superintelligence/src/vote_tool.rs`, and in the tool
+   template of the agent's own `DIVERGE.md`, and commit.
 3. Run **release agent**. Its summary states the agent image's digest,
    which is what an agent template names.
 4. State both digests under "Images" above.
@@ -126,10 +112,9 @@ To release a new version of either, change the `version` in its
 the tag then names the new image, and the old one is still there by
 its digest.
 
-A new release of the Vote tool is a new digest, and so a new tool, with
-queues of its own. It reaches agents only through a new release of the
-agent built with it, and a voter listed by an agent of that new image
-is given the new digest's tool.
+A new release of the Vote tool is a new digest, and an agent finds only
+the one it was built with. So it needs a new release of the agent, and
+the voters of an agent of that new image are given the new tool.
 
 Each image carries the project's icon, at 512 and at 64 pixels, as
 `.diverge/icon-512.png` and `.diverge/icon-64.png` in its folder. Both
