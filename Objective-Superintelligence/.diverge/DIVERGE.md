@@ -167,7 +167,7 @@ agent template:
 
 ```json
 {
-  "image": {"digest": "sha256:65d9d005007efb840a49094e62945e852f8c2970914ea16f2349a27c00465764",
+  "image": {"digest": "sha256:449f4030dc199fbb65eb3f3ced6ed740240dbe430954edc945830f3a34326d63",
             "references": [{"registry": "registry.diverge.network", "name": "diverge/objective-superintelligence-vote"}]},
   "extra_memory": 0,
   "extra_disk": 0,
